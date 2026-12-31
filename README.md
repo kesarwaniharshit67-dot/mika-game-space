@@ -7,6 +7,13 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 - **Works offline without an API key or Mika AI**
 - **Adaptive across devices:** runtime hardware/RAM detection (`Build.MODEL`, total RAM, `isLowRamDevice`), Android 8.0+ compatibility guards, and low-RAM mode (3D Mika defaults OFF on ≤4 GB / low-RAM devices)
 
+## Download (Free — Public Link, No Permission Needed)
+
+- **Signed APK (`v3.1.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.1.0-public.apk](https://drive.google.com/file/d/1EFaWL-qRT62Z026nezBp2r-IcdXYlkn2/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.1.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.1.0)
+- **APK SHA-256:** `a351b4e4ed84a8498dc50683b4cb8b32e0c4fff232fe6b55962598468a538f8e`
+- **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
+
 ---
 
 ## Features
