@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="hi-Latn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mika AI demo</title>
+<meta name="claude:search" content="A small 3D anime companion demo in Hinglish. Rotate an anime girl avatar, tap buttons to see her point, type commands, and leave her idle to watch her fall asleep.">
+<style>
+:root{--a:#ff2d55;--c:#35e0ff;--bg:#07090f;--p:#111626}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:#eef3ff;font-family:'Segoe UI',system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/178px minmax(0,1fr) 178px;grid-template-areas:"h h h" "l s r" "d d d";padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--a) 22%,transparent),transparent 55%),repeating-linear-gradient(115deg,transparent 0 38px,#ffffff06 38px 39px),linear-gradient(#0b0f1c,#05060a)}
+header{grid-area:h;display:flex;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid color-mix(in srgb,var(--a) 55%,transparent)}
+#title{font-size:16px;font-weight:800;letter-spacing:2px;font-style:italic;text-transform:uppercase;color:var(--a);text-shadow:0 0 12px var(--a)}
+#hud{flex:1;display:flex;gap:12px;justify-content:center;font-size:11px;letter-spacing:1px;color:#9fb0d0;white-space:nowrap}
+#hud b{color:#fff}
+.chip{background:var(--p);border:1px solid #ffffff22;color:#eef3ff;font-size:11px;padding:5px 9px;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
+#uname{width:96px;background:var(--p);border:0;border-bottom:1px solid var(--c);color:#fff;padding:5px;font-size:12px}
+.col{display:flex;flex-direction:column;gap:6px;padding:6px 8px;min-height:0;overflow:auto;animation:inL .5s ease-out}
+#lc{grid-area:l}#rc{grid-area:r;animation-name:inR}
+@keyframes inL{from{transform:translateX(-40px);opacity:0}}
+@keyframes inR{from{transform:translateX(40px);opacity:0}}
+.cap{font-size:10px;letter-spacing:2px;color:#7f8db0;border-left:3px solid var(--a);padding-left:6px}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#modes button{background:var(--p);border:1px solid #ffffff1c;color:#aab6d2;font-size:11px;font-weight:700;padding:5px 0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);cursor:pointer}
+#modes button[aria-pressed=true]{background:var(--a);color:#07090f;box-shadow:0 0 14px var(--a)}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:9px 8px;padding-top:6px}
+.b{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:linear-gradient(150deg,#1a2138,#0d111f);border:1px solid #ffffff1f;border-bottom:2px solid var(--a);color:#dfe7fb;border-radius:4px 14px 4px 14px;padding:7px 2px 5px;font-size:10.5px;letter-spacing:.5px;cursor:pointer;transition:transform .12s,box-shadow .2s}
+.b svg{width:21px;height:21px;color:var(--c)}
+.b:active,.b.hit{transform:scale(.93);box-shadow:0 0 16px var(--a),inset 0 0 14px color-mix(in srgb,var(--a) 50%,transparent)}
+.b:hover svg{color:var(--a)}
+.b i{position:absolute;top:-6px;right:-5px;width:17px;height:17px;line-height:17px;border-radius:50%;background:#e8eeff;color:#07090f;font:700 11px/17px system-ui;text-align:center}
+#stage{grid-area:s;position:relative;min-width:0;min-height:0;touch-action:none}
+canvas{display:block;position:absolute;inset:0}
+#ring{position:absolute;left:50%;bottom:3%;width:min(46%,230px);aspect-ratio:1;margin-left:max(-23%,-115px);border-radius:50%;background:conic-gradient(from 0deg,var(--a),transparent 25%,transparent 50%,var(--c),transparent 75%,transparent);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);transform:translateY(38%) rotateX(74deg);animation:spin 5s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:translateY(38%) rotateX(74deg) rotate(360deg)}}
+#say{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;background:#0b0f1ce6;border:1px solid var(--a);padding:5px 14px;font-size:12px;z-index:2;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#credit{position:absolute;right:2px;bottom:0;font-size:8px;opacity:.5}
+footer{grid-area:d;display:flex;gap:10px;align-items:center;padding:6px 10px;border-top:1px solid #ffffff14}
+#bottom{display:flex;gap:7px}
+#bottom .b{width:50px;padding:4px 0 2px;font-size:9.5px}
+#bottom .b svg{width:18px;height:18px}
+form{flex:1;display:flex;gap:6px;min-width:0}
+form input{flex:1;min-width:0;background:var(--p);border:1px solid #ffffff2a;color:#fff;padding:9px 12px;font-size:14px;border-radius:4px 14px 4px 14px}
+form button{border:0;background:var(--a);color:#fff;padding:0 16px;font-weight:800;border-radius:4px 14px 4px 14px;cursor:pointer}
+dialog{margin:auto;width:min(92vw,360px);max-height:96dvh;overflow:auto;background:#101626;color:#fff;border:1px solid var(--a);border-radius:4px 18px 4px 18px;padding:12px}
+dialog[open]{display:flex;flex-direction:column;gap:7px}
+dialog input,dialog select,dialog button{padding:8px;border-radius:6px;border:0;font-size:13px}
+dialog div{display:flex;gap:8px}
+#rotate{display:none}
+@media (orientation:portrait){
+body{grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:82px minmax(0,1fr) 82px}
+header{flex-wrap:wrap}#hud{order:9;flex-basis:100%}
+#title{flex:1}
+.side{grid-template-columns:1fr}
+#modes{grid-template-columns:1fr}
+footer{flex-direction:column;align-items:stretch}
+#bottom{justify-content:center;gap:5px}
+#rotate{display:block;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;z-index:3}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.float{display:block;background:transparent}body.float::before,body.float header,body.float .col,body.float footer,body.float #ring,body.float #credit,body.float #rotate{display:none}
+body.float #stage{position:fixed;inset:0}body.float #say{top:10px;font-size:11.5px;line-height:1.35;padding:6px 12px;max-width:92%;clip-path:none;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 4px 16px #00000066}body.float #say:empty{display:none}
+.native #full,.native #rotate{display:none!important}
+</style></head><body>
+<header><b id="title">Mika AI</b>
+<div id="hud"><span>TIME <b id="hT">--:--</b></span><span>FPS <b id="hF">--</b></span><span>BATTERY <b id="hB">--</b></span></div>
+<button type="button" class="chip" id="vopen">Awaaz</button><button type="button" class="chip" id="mute">Sound on</button><button type="button" class="chip" id="full">Full screen</button><label class="chip">Model<input id="file" type="file" hidden></label><input id="uname" placeholder="Aapka naam" maxlength="20"></header>
+<div class="col" id="lc"><div class="cap">PERFORMANCE</div><div id="modes"></div><div class="side" id="l"></div></div>
+<main id="stage"><div id="say">Namaste! Mujhe swipe karke ghumao.</div><div id="ring"></div><div id="credit">Sample avatars: pixiv Inc. (VRM sample and CC0 VRoid models)</div><button type="button" class="chip" id="rotate">Phone tedha karo: landscape</button></main>
+<div class="col" id="rc"><div class="cap">TOOLS</div><div class="side" id="r"></div></div>
+<footer><div id="bottom"></div><form id="f"><input id="cmd" placeholder="kuch bhi bolo…" autocomplete="off"><button>Bolo</button></form></footer>
+<dialog id="brain"><h3>Mika ka brain</h3>
+<select id="bp"><option value="offline">Offline (bina key)</option><option value="gemini">Gemini</option><option value="openai">OpenAI type (koi bhi base URL)</option><option value="anthropic">Claude</option></select>
+<input id="bm" placeholder="Model ka naam"><input id="bu" placeholder="Base URL (sirf OpenAI type)"><input id="bk" type="password" placeholder="API key" autocomplete="off">
+<small>Key sirf is tab mein rehti hai. Online AI ke liye internet, sahi model naam aur key chahiye.</small>
+<small id="bi"></small>
+<div><button type="button" id="bs">Save</button><button type="button" id="bc">Memory mitao</button><button type="button" id="bx">Band</button></div></dialog>
+
+<dialog id="voice"><h3>Mika ki awaaz</h3>
+<select id="vp"><option value="device">Phone ki voice (bina key)</option><option value="gemini">Gemini TTS</option><option value="elevenlabs">ElevenLabs</option></select>
+<input id="vi" placeholder="Voice ID / naam (Gemini: Leda)">
+<select id="vs"><option value="cute">Cute</option><option value="energetic">Energetic</option><option value="calm">Calm</option></select>
+<label>Speed <input id="vr" type="range" min="0.7" max="1.2" step="0.05"></label>
+<label>Pitch (sirf phone voice) <input id="vh" type="range" min="0.8" max="2" step="0.1"></label>
+<input id="vk" type="password" placeholder="Voice API key" autocomplete="off">
+<small>Cloud voice mein Mika ke bole gaye words us company ko jaate hain aur aapka quota lagta hai. Style sirf Gemini par asar karta hai.</small>
+<div><button type="button" id="vt">Sunao</button><button type="button" id="vv">Save</button><button type="button" id="vx">Band</button></div></dialog>
+
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/","@pixiv/three-vrm":"./lib/three-vrm.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+import {think,memory,settings} from './brain.js';
+import {speak as voiceOut,stop as voiceStop,voiceSettings} from './voice.js';
+import {sfx,toggleMute,isMuted,icon,iconName,MODES} from './fx.js';
+const $=i=>document.getElementById(i),stage=$('stage');
+const APP=window.Android,EMBED=location.search.includes('embed'),FLOAT=EMBED||location.search.includes('float');let skills=[],hostOrigin='';
+const emit=(event,data={})=>{if(hostOrigin)parent.postMessage({mika:1,event,...data},hostOrigin)};
+if(APP)document.body.classList.add('native');if(FLOAT)document.body.classList.add('float');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('uname').value=store.get('mika-user')||'';
+$('uname').oninput=e=>store.set('mika-user',e.target.value);
+const who=()=>$('uname').value.trim()||'dost';
+const fill=t=>t.replaceAll('{user}',who()).replaceAll('{name}',CFG.name);
+function say(t,voice=true){$('say').textContent=t;if(voice)emit('reply',{text:t});if(!voice)return;if(!CFG.voice.on||isMuted())return voiceStop();voiceOut(t,voiceSettings.load(CFG.voice),{onTalk:ms=>{talk=Date.now()+ms},onError:m=>{$('say').textContent=t+' (awaaz: '+m+')'}})}
+
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(31,1,.1,50);
+let ren;try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(ren.domElement)}catch(e){say('Is phone par 3D support nahi mila.',false)}
+scene.add(new THREE.AmbientLight(0xffffff,1.25));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1,2,3);scene.add(sun);const rim=new THREE.DirectionalLight(0x6fe6ff,1.1);rim.position.set(-2,2,-2);scene.add(rim);
+const root=new THREE.Group();scene.add(root);
+const disc=new THREE.Mesh(new THREE.CircleGeometry(.45,32),new THREE.MeshBasicMaterial({color:0x35e0ff,transparent:true,opacity:.15}));disc.rotation.x=-Math.PI/2;scene.add(disc);
+// outfit and hair colours: each texture is turned grey once, then tinted
+let theme=0;
+function mats(){const a=[];vrm.scene.traverse(o=>{if(o.material)a.push(...[].concat(o.material))});return a}
+function grey(tex,stops){const img=tex.image,c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0,n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]>128){sum+=.3*p[i]+.59*p[i+1]+.11*p[i+2];n++}const gain=Math.min(9,210/Math.max(8,sum/(n||1)));for(let i=0;i<p.length;i+=4){const v=Math.min(255,(.3*p[i]+.59*p[i+1]+.11*p[i+2])*gain);p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);if(stops){x.globalCompositeOperation='multiply';const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(.35,stops[0]);g.addColorStop(1,stops[1]);x.fillStyle=g;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(img,0,0)}const t=tex.clone();t.source=new THREE.Source(c);t.needsUpdate=true;return t}
+function paint(i){if(!vrm)return;theme=i;const{name,hair:hairC,top:topC,bottom:botC,shoes:shoeC}=CFG.looks[i],cache=new Map();
+for(const m of mats()){const part=/HAIR/.test(m.name)?'hair':/Tops/.test(m.name)?'top':/Bottoms/.test(m.name)?'bot':/Shoes/.test(m.name)?'shoe':null;if(!part||!m.map)continue;
+const u=m.userData,o=u.orig||(u.orig={map:m.map,shadeTex:m.shadeMultiplyTexture,color:m.color.clone(),shade:m.shadeColorFactor&&m.shadeColorFactor.clone()});
+if(!hairC){m.map=o.map;m.shadeMultiplyTexture=o.shadeTex;m.color.copy(o.color);if(o.shade)m.shadeColorFactor.copy(o.shade)}else{const key=o.map.uuid+part;if(!cache.has(key))cache.set(key,grey(o.map,part==='hair'?hairC:null));const t=cache.get(key);m.map=t;if(o.shadeTex)m.shadeMultiplyTexture=t;const col=part==='hair'?'#ffffff':part==='top'?topC:part==='bot'?botC:shoeC;m.color.set(col);if(o.shade)m.shadeColorFactor.set(col).multiplyScalar(.6)}
+m.needsUpdate=true}return name}
+let outfit=0,loading=false;
+function nextOutfit(){if(loading)return say('Ruko, kapde badal rahi hoon…',false);const n=(outfit+1)%CFG.outfits.length;loading=true;say(CFG.outfits[n].name+' pehen rahi hoon…');load(CFG.outfits[n].file,n)}
+function nextStyle(){if(!vrm||loading)return;if(CFG.outfits[outfit].file!==CFG.model)return speak('Rang sirf Casual outfit par badalte hain.','relaxed');const n=paint((theme+1)%CFG.looks.length);speak(n+' look kaisa lag raha hai?')}
+
+// softer, livelier hair and cloth, plus a gentle breeze
+let joints=[];
+function setupPhysics(){joints=[...(vrm.springBoneManager?.joints||[])];for(const j of joints){const s=j.settings;s.dragForce=Math.max(.25,s.dragForce*.75);j.userBase={dir:s.gravityDir.clone(),power:s.gravityPower}}}
+function breeze(t){for(const j of joints){const s=j.settings;s.gravityDir.set(Math.sin(t*1.3)*.8+Math.sin(t*3.1)*.3,-1,Math.cos(t*.9)*.4).normalize();s.gravityPower=j.userBase.power+.06+Math.max(0,Math.sin(t*.7))*.06}}
+
+let vrm=null;const loader=new GLTFLoader();loader.register(p=>new VRMLoaderPlugin(p));
+function load(url,n){loader.load(url,g=>{const v=g.userData.vrm;loading=false;if(!v)return say('Ye VRM model nahi hai.');if(n!==undefined)outfit=n;if(vrm){root.remove(vrm.scene);VRMUtils.deepDispose(vrm.scene)}vrm=v;VRMUtils.rotateVRM0(v);v.scene.traverse(o=>o.frustumCulled=false);root.add(v.scene);setupPhysics();sfx(n===undefined?'boot':'swap');if(url===CFG.model)paint(CFG.startLook);say(n===undefined?fill(CFG.greeting):CFG.outfits[n].name+' look kaisa lag raha hai?')},p=>{if(!vrm&&p.total)say(CFG.name+' aa rahi hai… '+Math.min(99,Math.round(p.loaded/p.total*100))+'%',false)},()=>{loading=false;say('Model load nahi hua. Page dobara kholo.',false)})}
+
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(URL.createObjectURL(f))};
+
+let yaw=0,zoom=innerWidth>innerHeight?4.1:4.8,sitting=false,asleep=false,point=null,pointUntil=0,last=Date.now(),talk=0,mood=null,moodUntil=0;
+function wake(){last=Date.now();if(asleep){asleep=false;sfx('wake');say(fill(CFG.wakeLine),false)}}
+function feel(m){mood=m;moodUntil=Date.now()+2500}
+function speak(t,m='happy'){talk=Date.now()+Math.min(4000,t.length*70);feel(m);say(t)}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
+const moods=[['happy','Main khush hoon!'],['angry','Hmph, main naraz hoon!'],['sad','Thoda sad feel ho raha hai.'],['surprised','Arre wah!']];let mi=0;
+function nextMood(){const[m,t]=moods[mi++%moods.length];speak(t,m)}
+// everything a user may change lives in config.json
+let CFG;try{CFG=await (await fetch('config.json')).json()}catch(e){$('say').textContent='config.json mein galti hai ya file nahi mili. Comma aur quotes check karo.';throw e}
+$('title').textContent=CFG.name+' AI';
+let act=null,back=false;
+function doSit(v){sitting=v;act=null;speak(v?'Lo, baith gayi.':'Khadi ho gayi!')}
+function turn(b){point=null;back=b;yaw=b?Math.PI:0;speak(b?'Peeche mud gayi.':'Ye lo, saamne.')}
+function joke(){speak(CFG.jokes[Math.floor(Math.random()*CFG.jokes.length)])}
+const DUR={wave:2.4,dance:6,jump:1.2,bow:2,stretch:2.6,walk:5,spin:1.6,shift:3};
+function move(n){sitting=false;asleep=false;point=null;yaw=0;back=false;act={n,t0:performance.now(),d:DUR[n]}}
+function run(a,line){
+if(DUR[a]){move(a);if(a==='dance')feel('happy');if(a==='wave')speak('Hello '+who()+'!')}
+else if(a==='joke')joke();else if(a==='mood')nextMood();else if(a==='style')nextStyle();else if(a==='brain')openBrain();else if(a==='outfit')nextOutfit();
+else if(a==='sit')doSit(!sitting);else if(a==='stand')doSit(false);else if(a==='turn')turn(!back);else if(a==='back')turn(true);else if(a==='front')turn(false);
+else if(a==='sleep')last=Date.now()-CFG.sleepAfterSeconds*1000;
+if(line)speak(line)}
+CFG.buttons.forEach(cf=>{const b=document.createElement('button');b.className='b';b.type='button';b.innerHTML=icon(iconName(cf));b.append(cf.label);const q=document.createElement('i');q.textContent='?';b.append(q);$(cf.side).append(b);
+b.onclick=e=>{wake();buzz();sfx(e.target===q?'help':cf.action==='outfit'||cf.action==='style'?'swap':'tap');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220);
+if(e.target===q){yaw=0;act=null}
+const r=b.getBoundingClientRect(),s=stage.getBoundingClientRect();
+if(cf.side!=='bottom'){const n=cf.side==='l'?0:1;point={arm:n,z:(n?1:-1)*(1.0-1.5*Math.min(1,Math.max(0,(r.top-s.top)/s.height))),x:-.25};pointUntil=Date.now()+2200;act=null;yaw=0;back=false}
+if(e.target===q)return speak(cf.help);run(cf.action,cf.say)}});
+$('f').onsubmit=e=>{e.preventDefault();const t=' '+$('cmd').value.toLowerCase().trim()+' ';if(!t.trim())return;$('cmd').value='';wake();buzz();point=null;
+const c=CFG.commands.find(c=>c.words.some(w=>(' '+t.replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')+' ').includes(' '+w+' ')));
+const raw=t.trim();if(pending){const p=pending;pending=null;if(/^(haan|han|ha|yes|ok|kar do|karo)$/.test(raw)){emit('skill',{id:p.id,text:p.text});if(p.reply)speak(p.reply);return}if(/^(na|nahi|no|cancel|rehne do)$/.test(raw))return speak('Theek hai, nahi kiya.','relaxed')}const sk=skills.find(k=>k.words.some(w=>raw.includes(String(w).toLowerCase())));if(sk){useSkill(sk,raw);return}if(APP){const r=APP.phone(raw);if(r){speak(r);return}}const info=/^(yaad|remember|mera|meri)|timer|kya yaad|sab bhool/.test(raw);
+if(c&&!info&&!/headshot|jeet|haar|game|break|score/.test(raw)&&raw.split(' ').length<=4)run(c.action);else ask(raw)};
+let brain=settings.load(CFG.brain);
+async function ask(q){$('say').textContent='Soch rahi hoon…';const a=await think(q,{settings:brain,persona:CFG.brain.persona.replace('{name}',CFG.name),user:who(),say:t=>speak(t),skills:skills.map(k=>({id:k.id,desc:k.desc||k.words.join(', ')}))});const k=a.action&&skills.find(k=>k.id===a.action);if(!k){if(a.action)run(a.action);return speak(a.text,a.mood||'happy')}if(k.confirm){speak(a.text,a.mood||'happy');return useSkill(k,q)}useSkill({...k,reply:a.text||k.reply},q)}
+let pending=null;
+function useSkill(k,text){if(k.confirm){pending={...k,text};return speak('Pakka '+(k.desc||k.words[0])+'? Haan ya nahi bolo.','surprised')}emit('skill',{id:k.id,text});if(k.reply)speak(k.reply)}
+const dlg=$('brain');
+function openBrain(){$('bp').value=brain.provider;$('bu').value=brain.baseUrl;$('bm').value=brain.model;$('bk').value=settings.key();$('bi').textContent='Yaad baatein: '+(Object.keys(memory.data.facts).length+memory.data.notes.length);dlg.showModal()}
+$('bs').onclick=()=>{brain={...brain,provider:$('bp').value,baseUrl:$('bu').value.trim(),model:$('bm').value.trim()};const{persona,...keep}=brain;settings.save(keep);settings.setKey($('bk').value.trim());dlg.close();say('Brain save ho gaya.')};
+$('bc').onclick=()=>{memory.clear();$('bi').textContent='Sab memory mit gayi.'};
+$('bx').onclick=()=>dlg.close();
+const vd=$('voice');
+const form=()=>({provider:$('vp').value,voiceId:$('vi').value.trim(),style:$('vs').value,rate:+$('vr').value,pitch:+$('vh').value});
+const fillVoice=()=>{const v=voiceSettings.load(CFG.voice);$('vp').value=v.provider;$('vi').value=v.voiceId;$('vs').value=v.style;$('vr').value=v.rate;$('vh').value=v.pitch;$('vk').value=voiceSettings.key(v.provider)};
+function openVoice(){fillVoice();vd.showModal()}
+$('vp').onchange=()=>{const p=$('vp').value;$('vk').value=voiceSettings.key(p);$('vi').value=voiceSettings.load(CFG.voice).ids?.[p]||''};
+const saveVoice=()=>{const f=form();voiceSettings.save({...f,ids:{...voiceSettings.load(CFG.voice).ids,[f.provider]:f.voiceId}});voiceSettings.setKey($('vp').value,$('vk').value.trim())};
+$('vt').onclick=()=>{saveVoice();if($('vp').value!=='device'&&!$('vk').value.trim()){vd.close();return say('Is voice ke liye API key daalo.',false)}speak('Hii! Main '+CFG.name+' hoon. Meri awaaz kaisi lagi?')};
+$('vv').onclick=()=>{saveVoice();vd.close();say('Awaaz save ho gayi.')};
+$('vx').onclick=()=>vd.close();
+$('vopen').onclick=()=>{sfx('tap');openVoice()};
+
+
+let px=null,gap=0,spin=0,downAt=null;const pts=new Map();
+ren&&(ren.domElement.onpointerdown=e=>{wake();pts.set(e.pointerId,e);px=e.clientX;gap=0;downAt={x:e.clientX,y:e.clientY,t:Date.now()}});
+ren&&ren.domElement.addEventListener('pointerup',e=>{if(downAt&&Date.now()-downAt.t<300&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<8)run(['wave','jump','dance','bow'][Math.floor(Math.random()*4)])});
+addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);last=Date.now();if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(gap)zoom=Math.min(6,Math.max(1.8,zoom*gap/d));gap=d}else{spin=(e.clientX-px)*.012;yaw+=spin;px=e.clientX}});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{pts.delete(e.pointerId);gap=0;const o=pts.values().next().value;if(o)px=o.clientX}));
+let mode='Balance',frames=0,lastDraw=0,fpsAt=performance.now();
+function setMode(n,quiet){mode=n;const m=MODES[n];document.documentElement.style.setProperty('--a',m.color);for(const b of $('modes').children)b.setAttribute('aria-pressed',b.textContent===n);if(ren){ren.setPixelRatio(Math.min(devicePixelRatio,m.ratio));size()}try{localStorage.setItem('mika-mode',n)}catch(e){}if(!quiet){sfx('mode');buzz();wake();say(n+' mode on. Ye Mika ki graphics badalta hai.')}}
+for(const n in MODES){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>setMode(n);$('modes').append(b)}
+const muteLabel=()=>$('mute').textContent=isMuted()?'Sound off':'Sound on';muteLabel();$('mute').onclick=()=>{toggleMute();muteLabel();sfx('tap')};
+async function goFull(){try{if(document.fullscreenElement)return document.exitFullscreen();await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){say('Phone ko auto-rotate on karke tedha karo.',false)}}
+$('full').onclick=goFull;$('rotate').onclick=goFull;
+setInterval(()=>$('hT').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),1000);
+navigator.getBattery?.().then(b=>{const f=()=>$('hB').textContent=Math.round(b.level*100)+'%';f();b.onlevelchange=f}).catch(()=>{});
+window.__heard=t=>{$('cmd').value=t;$('f').requestSubmit()};
+window.__say=t=>speak(t);
+window.__mikaTalk=ms=>{talk=ms>0?Date.now()+ms:0};
+window.__mikaMood=m=>{if(m)feel(m)};
+let fpsOverride=0;
+window.__mikaSetFps=fps=>{fpsOverride=Number(fps)||0};
+window.__mikaReact=kind=>{wake();if(kind==='victory'||kind==='win'){feel('happy');move('dance')}else if(kind==='headshot'){feel('surprised');move('jump')}else if(kind==='sad'||kind==='loss'){feel('relaxed');move('bow')}else if(kind==='warn'){feel('surprised');move('wave')}else{feel('happy');move('wave')}};
+window.__mikaAction=(a,m)=>{if(m)feel(m);if(a==='outfit')nextOutfit();else if(a==='style')nextStyle();else if(a==='mood')feel(['happy','surprised','relaxed','sad'][Math.floor(Math.random()*4)]);else if(DUR[a])move(a);else if(a==='sit'){sitting=true;act=null}else if(a==='stand'){sitting=false;act=null}else if(a==='back'){point=null;back=true;yaw=Math.PI}else if(a==='front'){point=null;back=false;yaw=0}};
+// Embed API: only pages on this origin, or listed in config.allowedOrigins, may control Mika.
+if(EMBED&&parent!==window){const allowed=[location.origin,...(CFG.allowedOrigins||[])];
+addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!allowed.includes(e.origin)||!m||m.mika!==1)return;hostOrigin=e.origin;
+if(m.cmd==='hello')emit('ready',{name:CFG.name});
+else if(m.cmd==='say')speak(String(m.text));
+else if(m.cmd==='do')run(String(m.action));
+else if(m.cmd==='ask')window.__heard(String(m.text));
+else if(m.cmd==='skills')skills=(m.list||[]).filter(k=>k&&k.id&&Array.isArray(k.words));
+else if(m.cmd==='set'){if(m.user!==undefined)$('uname').value=m.user;if(m.name)CFG.name=m.name;if(m.persona)CFG.brain.persona=m.persona;if(m.voice)CFG.voice={...CFG.voice,...m.voice}}})}
+if(APP){const mk=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=()=>{sfx('tap');fn()};document.querySelector('header').insertBefore(b,$('mute'))};
+mk('Game Bar',()=>APP.startFloat());mk('Bar band',()=>APP.stopFloat());
+const m=document.createElement('button');m.type='button';m.textContent='Mic';m.onclick=()=>APP.listen();$('f').prepend(m);
+const bat=()=>{const l=APP.battery();if(l>=0)$('hB').textContent=l+'%'};bat();setInterval(bat,30000)}
+if(location.search.includes('float3d')){document.body.classList.add('float');const s=$('say');if(s)s.style.display='none';disc.visible=false}
+load(CFG.model);
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!ren||!w||!h)return;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);
+const clock=new THREE.Clock(),E={};let nextAuto=0,nextBlinkAt=Date.now()+2600,blinkUntil=0,doubleBlinkPending=false;
+const ease=(o,k,v)=>o[k]+=(v-o[k])*.1;
+function bone(n){return vrm.humanoid.getNormalizedBoneNode(n)}
+function rot(n,x=0,y=0,z=0){const b=bone(n);if(!b)return;const s=b.rotation;ease(s,'x',x);ease(s,'y',y);ease(s,'z',z)}
+function loop(at=performance.now()){requestAnimationFrame(loop);const cap=fpsOverride>0?fpsOverride:MODES[mode].fps;if(cap&&at-lastDraw<1000/cap-3)return;lastDraw=at;frames++;if(at-fpsAt>1000){$('hF').textContent=Math.round(frames*1000/(at-fpsAt));frames=0;fpsAt=at}const dt=clock.getDelta(),now=Date.now(),t=now/1000;
+if(vrm&&!asleep&&now-last>CFG.sleepAfterSeconds*1000){asleep=true;point=null;sfx('sleep');say(fill(CFG.sleepLine),false)}
+if(now>pointUntil)point=null;if(!pts.size&&Math.abs(spin)>.002){yaw+=spin;spin*=.92}
+const sit=sitting||asleep,close=Math.max(0,Math.min(1,(4.1-zoom)/2.3));
+ease(root.rotation,'y',yaw);ease(cam.position,'z',zoom);ease(cam.position,'y',.95+close*.4);cam.lookAt(0,cam.position.y-.02,0);
+if(vrm){
+ease(root.position,'y',sit?-.38:0);
+rot('leftUpperLeg',sit?-1.5:0,0,sit?.05:0);rot('rightUpperLeg',sit?-1.5:0,0,sit?-.05:0);
+rot('leftLowerLeg',sit?1.5:0);rot('rightLowerLeg',sit?1.5:0);
+// Lively Mika natural relaxed stance (NO A-pose!) + gentle breathing & organic sway
+const br=Math.sin(t*1.65)*.022;
+const sway=Math.sin(t*.72)*.018;
+const L=point&&point.arm===1,R=point&&point.arm===0;
+rot('leftUpperArm',L?point.x:-0.06,0,L?(point.x<-.5?-1.1:point.z):-1.40-br*.7);
+rot('rightUpperArm',R?point.x:-0.06,0,R?(point.x<-.5?1.1:point.z):1.40+br*.7);
+rot('leftLowerArm',L?0:-0.16,L?0:-0.24,L?0:-0.05);rot('rightLowerArm',R?0:-0.16,R?0:0.24,R?0:0.05);
+rot('spine',br*.45,Math.sin(t*.55)*.025,sway);
+rot('hips',0,Math.sin(t*.42)*.018,-sway*.4);
+rot('head',asleep?.35:br*.45+Math.sin(t*.9)*.02,point?(point.arm?.35:-.35):Math.sin(t*.48)*.09,asleep?.22:Math.sin(t*.66)*.055);
+// Randomized organic blinking with occasional double blink
+if(!asleep&&now>=nextBlinkAt){blinkUntil=now+130;if(doubleBlinkPending){doubleBlinkPending=false;nextBlinkAt=now+2600+Math.random()*2800}else if(Math.random()<0.22){doubleBlinkPending=true;nextBlinkAt=now+240}else{nextBlinkAt=now+2400+Math.random()*3200}}
+var x=vrm.expressionManager;if(x){const want={blink:asleep||now<blinkUntil?1:0,aa:now<talk?Math.abs(Math.sin(t*13))*.8:0};for(const m of['happy','angry','sad','surprised','relaxed'])want[m]=!asleep&&now<moodUntil&&mood===m?.85:0;
+for(const k in want){E[k]=k==='blink'||k==='aa'?want[k]:(E[k]||0)+(want[k]-(E[k]||0))*.15;x.setValue(k,E[k])}}
+// free body movement layered over the base pose
+let ox=0,oy=0,face=null,busy=false;
+if(act){const el=(performance.now()-act.t0)/1000,p=el/act.d;
+if(p>=1){act=null;last=Math.max(last,Date.now()-4000)}else{busy=true;const k=Math.sin(Math.min(1,p*5,(1-p)*5)*Math.PI/2),w=Math.sin(el*9),b=Math.sin(el*5.5);
+const n=act.n,set=(nm,x=0,y=0,z=0)=>{const q=bone(nm);if(q)q.rotation.set(x*k,y*k,z)};
+const arm=(side,z,fore=0,x=0)=>{const g=side==='left'?-1:1,q=bone(side+'UpperArm'),f=bone(side+'LowerArm');q.rotation.set(x*k,0,g*(1.40+(z-1.40)*k));f.rotation.set(-0.14*(1-k),0,g*fore*k)};
+if(n==='wave'){arm('left',-.15,-1.5+w*.45);set('head',0,0,-.12)}
+if(n==='dance'){arm('left',b*.9,-1-b*.5,-.3);arm('right',-b*.9,-1+b*.5,-.3);ox=b*.12*k;oy=Math.abs(Math.sin(el*11))*.04*k;set('spine',0,b*.25,b*.14*k);set('head',0,0,-b*.18*k);set('leftUpperLeg',-Math.max(0,b)*.5);set('leftLowerLeg',Math.max(0,b)*.9);set('rightUpperLeg',-Math.max(0,-b)*.5);set('rightLowerLeg',Math.max(0,-b)*.9);face='happy'}
+if(n==='jump'){const j=Math.sin(Math.PI*p);oy=j*.28;arm('left',1.40-j*2.35);arm('right',1.40-j*2.35);const c=(1-j)*.5*k;set('leftUpperLeg',-c);set('rightUpperLeg',-c);set('leftLowerLeg',c*1.8);set('rightLowerLeg',c*1.8);face='happy'}
+if(n==='bow'){const j=Math.sin(Math.PI*p);set('spine',j*.7);set('head',j*.25);arm('left',1.42);arm('right',1.42)}
+if(n==='stretch'){arm('left',-1.35,-.2);arm('right',-1.35,-.2);set('spine',-.14,0,Math.sin(el*2.4)*.15*k);set('head',-.2);face='relaxed'}
+if(n==='shift'){set('spine',0,.2*Math.sin(p*6.28),.07*k);set('head',0,.55*Math.sin(p*6.28),0);arm('right',1.05,.5,.25)}
+if(n==='walk'){ox=Math.sin(p*Math.PI*2)*.42;const dir=Math.cos(p*Math.PI*2)>0?1:-1,g=Math.sin(el*7);root.rotation.y+=(dir*1.45*k-root.rotation.y)*.2;set('leftUpperLeg',g*.55);set('rightUpperLeg',-g*.55);set('leftLowerLeg',Math.max(0,-g)*.8);set('rightLowerLeg',Math.max(0,g)*.8);arm('left',1.35,0,-g*.4);arm('right',1.35,0,g*.4);oy=Math.abs(g)*.025}
+if(n==='spin'){const e=p*p*(3-2*p);root.rotation.y=e*Math.PI*2;arm('left',.6);arm('right',.6)}
+}}
+if(!busy&&Math.abs(root.rotation.y-yaw)>Math.PI*1.5)root.rotation.y-=Math.sign(root.rotation.y-yaw)*Math.PI*2;
+ease(root.position,'x',ox);if(oy)root.position.y=oy+(sit?-.38:0);
+if(face)x&&x.setValue(face,.8);
+// she moves on her own when left alone for a while
+if(CFG.autoMoves&&!busy&&!sit&&!point&&!back&&now-last>4000&&now>nextAuto){const l=['shift','shift','stretch','wave','walk'];const n=l[Math.floor(Math.random()*l.length)];act={n,t0:performance.now(),d:DUR[n]};nextAuto=now+7000}
+if(vrm.lookAt)vrm.lookAt.target=cam;
+breeze(t);vrm.update(Math.min(dt,1/30))}
+ren&&ren.render(scene,cam)}
+let saved;try{saved=localStorage.getItem('mika-mode')}catch(e){}setMode(MODES[saved]?saved:'Balance',true);size();loop();
+</script></body></html>

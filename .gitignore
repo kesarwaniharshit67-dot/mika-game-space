@@ -1,0 +1,36 @@
+# Build & IDE outputs (rooted so assets/mika/lib/three/build/three.module.js stays tracked!)
+*.iml
+.gradle/
+.idea/
+/build/
+/app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+releases/
+
+# Signing keys, passwords, and local configs (NEVER commit!)
+local.properties
+*.properties
+!gradle.properties
+!gradle/wrapper/gradle-wrapper.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+secrets/
+google-services.json
+mika_ai_secure_prefs*
+
+# Packaged binaries
+*.apk
+*.aab
+
+# OS & scratch
+.DS_Store
+Thumbs.db

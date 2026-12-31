@@ -1,0 +1,133 @@
+# Mika Game Space
+
+A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-game side bar, thermal/RAM stability guard, and optional **Mika AI** companion — built with Kotlin, Jetpack Compose, and Coroutines.
+
+- **No root, no Shizuku, no proprietary vendor APIs**
+- **No ads, no analytics, no fake FPS numbers, no enemy detection, no aim assist, no auto-tap**
+- **Works offline without an API key or Mika AI**
+- **Adaptive across devices:** runtime hardware/RAM detection (`Build.MODEL`, total RAM, `isLowRamDevice`), Android 8.0+ compatibility guards, and low-RAM mode (3D Mika defaults OFF on ≤4 GB / low-RAM devices)
+
+---
+
+## Features
+
+- **First-Launch Setup Screen:**
+  - Requests basic runtime permissions together (Microphone, Phone, and Notifications on Android 13+).
+  - Walks through special permissions one step at a time with short Hinglish explanations and live checkmarks (Overlay, Usage Access, DND, Modify System Settings, and optional Call Screening Role on Android 10+).
+  - **Skip** any step or the whole setup anytime. VPN consent is requested only when toggling Net Guard ON; Screen Capture is requested per session only.
+- **Game Library & Home Screen:**
+  - Lists launcher apps via `<queries>` (**no `QUERY_ALL_PACKAGES`**).
+  - Lazy background icon loading, 30-day play time (with Usage Access), per-game mode, launch intro pulse, and 8 visual themes.
+- **Performance Settings (App Profiles Only — Never Claims CPU/GPU Speed Boost):**
+  - Live triangle indicator (Battery, Cooling, Free RAM), thermal/battery arcs, Power Saving / Balanced / Pro Gamer profiles (with previous-setting restore even after crash/restart).
+  - Refresh rate readout & system Display Settings shortcut.
+  - Controls: mistouch lock, dimmed touch-protection clock, movable mini stats pill, edge handle position/size/opacity, auto-open in games, editable heat alert thresholds.
+  - Network: live TCP RTT latency graph (not game-server ping), network type, system Internet/Wi-Fi settings, optional **Net Guard** local VPN firewall (OFF by default — blocks non-game apps on-device; other apps lose internet while ON).
+  - Focus: DND toggle, Call Silencer (Android 10+ Call Screening Role; silences unknown callers, never rejects), and optional `"Call uthaun?"` incoming call prompt (Accept / Reject / Ignore — never auto).
+- **In-Game Side Bar (`MIKA BOOST`):**
+  - Translucent edge-swipe overlay supporting portrait & landscape with display cutout safety.
+  - Performance tab, customizable Tools grid (Network, Wi-Fi, System status, honest RAM cleanup, Screenshot, Video-only Screen Recording, Mistouch lock, DND, Championship mode, Stats pill, Timers, Notes & match tally, My Moments gallery, Mika), and Me tab.
+- **Stability Guard & Session Logs:**
+  - Monitors battery temperature, thermal status (Android 10+), thermal headroom (Android 11+), free RAM, battery %, and charging state.
+  - Saves local session graphs and post-match summary (never claims to prevent other apps from crashing).
+- **Mika AI Companion (Optional, Bring Your Own Key):**
+  - 3D VRM avatar viewer (lightweight WebGL via Three.js + `@pixiv/three-vrm`, capped ≤20 FPS in-game, paused on low-RAM/hot/Power Saving).
+  - Offline command brain (Hinglish & English) + optional **BYO API key** for Gemini, OpenAI-compatible, Anthropic, or ElevenLabs TTS — encrypted locally with **Android Keystore (AES-256-GCM)**.
+  - Optional on-device bilingual OCR (ML Kit Latin + Devanagari) for game banner events with user-configured banner words.
+  - Voice commands run the same real actions as the tiles; risky actions ask for confirmation first.
+
+---
+
+## Permissions & Why Each Is Needed
+
+| Permission | Required? | Purpose |
+| --- | --- | --- |
+| `SYSTEM_ALERT_WINDOW` | Optional | Floating side bar, mistouch lock, mini stats pill, Mika bubble/3D overlay |
+| `PACKAGE_USAGE_STATS` | Optional | 30-day play time & auto-open side bar when an added game launches |
+| `ACCESS_NOTIFICATION_POLICY` | Optional | DND toggle during gaming (restores prior DND on exit) |
+| `WRITE_SETTINGS` | Optional | Brightness slider, brightness lock & Power saving brightness cap |
+| `POST_NOTIFICATIONS` (API 33+) | Optional | Foreground service notification, heat alerts & timers |
+| `RECORD_AUDIO` | Optional | Push-to-talk voice commands for Mika |
+| `READ_PHONE_STATE` / `ANSWER_PHONE_CALLS` | Optional | `"Call uthaun?"` manual Accept / Reject / Ignore prompt (`endCall` requires Android 9+) |
+| `READ_CONTACTS` | Optional | Spare saved contacts from Call Silencer |
+| `ROLE_CALL_SCREENING` (API 29+) | Optional | Silence unknown incoming SIM calls without rejecting |
+| `VpnService` (`BIND_VPN_SERVICE`) | Optional (Net Guard toggle) | On-device firewall blocking background apps during a match (OFF by default; requested only when enabled) |
+| `MediaProjection` | Per session only | Screenshot, Screen Recording, or optional on-device Screen Watcher (consent every session) |
+| `WRITE_EXTERNAL_STORAGE` / `READ_EXTERNAL_STORAGE` (API 26–28 only) | Android 8–9 only | Save & browse screenshots/recordings before Scoped Storage |
+| `INTERNET` / `ACCESS_NETWORK_STATE` | Standard | Network type readout, optional TCP ping probe, and your own BYO AI/TTS calls |
+| `KILL_BACKGROUND_PROCESSES` / `VIBRATE` / `RECEIVE_BOOT_COMPLETED` | Standard | Honest cleanup call, subtle alert haptics, restore settings after reboot |
+
+See [PRIVACY.md](PRIVACY.md) for full details.
+
+---
+
+## Compatibility & Graceful Fallbacks
+
+- **Minimum Android version:** Android 8.0 (`minSdk = 26`), `targetSdk = 34`.
+- **Android 8–9 (API 26–28):** Call Screening Role, Thermal Status, and Quick Settings Panels are unavailable — the app uses Settings fallbacks or shows clear messages instead of crashing. Direct call reject (`endCall()`) requires Android 9+. Saving/browsing screenshots uses legacy Storage permission (`maxSdkVersion="28"`).
+- **Android 10 (API 29):** Thermal Headroom prediction requires Android 11+ (shows `--`).
+- **Low-RAM devices (≤4 GB or `isLowRamDevice`):** 3D Mika defaults to paused/OFF to protect game smoothness (manual toggle available).
+- **WebView missing/disabled:** Mika shows an honest fallback card; voice & text commands still work.
+
+---
+
+## Build Instructions
+
+### Prerequisites
+- JDK 17
+- Android SDK (`compileSdk = 34`, Build-Tools 34+)
+- Gradle 8.x
+
+### Debug Build
+```bash
+gradle assembleDebug testDebugUnitTest lintDebug
+```
+
+### Signed Release Build (Bring Your Own Keystore)
+No keystore or password is stored in this repository. Provide your own via environment variables or an untracked `keystore.properties` at the repo root:
+
+```bash
+export MIKA_KEYSTORE_PATH=/path/to/your-release.jks
+export MIKA_STORE_PASSWORD=your_store_password
+export MIKA_KEY_ALIAS=your_alias
+export MIKA_KEY_PASSWORD=your_key_password
+gradle assembleRelease
+```
+
+Or create `keystore.properties` (gitignored):
+```properties
+storeFile=/path/to/your-release.jks
+storePassword=your_store_password
+keyAlias=your_alias
+keyPassword=your_key_password
+```
+
+### Bring Your Own AI / TTS API Keys
+Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemini, OpenAI-compatible, Anthropic, or ElevenLabs). Keys are encrypted on-device with **Android Keystore (AES-256-GCM)** and never leave your device except when calling the provider you selected.
+
+---
+
+## Testing Status (Honest)
+
+### Tested (Automated / Build VM)
+- Unit tests (`gradle testDebugUnitTest` — OCR/watcher tests)
+- Android Lint (`gradle lintDebug`)
+- R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
+- JavaScript syntax check (`node --check`) on Mika viewer scripts
+
+### NOT Tested (Needs Real Physical Devices)
+- Cold start timing & 90 Hz smoothness on real phones
+- Real 30-minute gaming session (thermals, RAM, battery drain, FPS impact)
+- Portrait/landscape overlay & display cutout positioning across OEM ROMs
+- Android 8 / 9 / 10 / 11 / 12 / 13 / 14 physical device behavior (legacy storage, call screening, `endCall()`, MediaProjection landscape capture)
+- Live cloud AI / TTS voice round-trip, SpeechRecognizer push-to-talk, and real-match OCR banner detection
+- Net Guard VPN on live Wi-Fi / 4G / 5G mobile networks and reboot restoration
+
+Contributions and real-device test reports are welcome!
+
+---
+
+## Licenses
+
+- Code: [MIT License](LICENSE)
+- Third-party libraries & 3D assets: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

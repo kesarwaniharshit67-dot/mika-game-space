@@ -1,0 +1,189 @@
+{
+  "pack_version": "1.0",
+  "target_device": "Android 8.0+ devices",
+  "format": "OGG Opus, mono, 24kHz, 32kbps (~12-18 KB per 3s clip, total < 600 KB)",
+  "assets_folder": "app/src/main/assets/voice_pack/",
+  "naming_rule": "<clipKey>_<variant>.ogg or <personality>_<clipKey>_<variant>.ogg (matches UltronEngine.clipKeyFor)",
+  "clips": [
+    {
+      "file": "match_start_1.ogg",
+      "event": "MATCH_START",
+      "tone": "cheerful",
+      "line": "All the best! Full focus rakho, main saath hoon."
+    },
+    {
+      "file": "match_start_2.ogg",
+      "event": "MATCH_START",
+      "tone": "cheerful",
+      "line": "Match shuru! Best of luck, aaj phod dena!"
+    },
+    {
+      "file": "headshot_1.ogg",
+      "event": "HEADSHOT",
+      "tone": "cheerful",
+      "line": "Wah! Ekdum saaf headshot tha!"
+    },
+    {
+      "file": "headshot_2.ogg",
+      "event": "HEADSHOT",
+      "tone": "funny",
+      "line": "Arre seedha khopdi khol di! Opponent sadme mein hai!"
+    },
+    {
+      "file": "headshot_3.ogg",
+      "event": "HEADSHOT",
+      "tone": "coach",
+      "line": "Clean one-tap! Ab cover leke reload karo."
+    },
+    {
+      "file": "kill_1.ogg",
+      "event": "KILL",
+      "tone": "cheerful",
+      "line": "Nice kill! Full focus banaye rakho!"
+    },
+    {
+      "file": "kill_2.ogg",
+      "event": "KILL",
+      "tone": "funny",
+      "line": "Ek aur lobby wapas bhej diya!"
+    },
+    {
+      "file": "kill_3.ogg",
+      "event": "KILL",
+      "tone": "coach",
+      "line": "Clean finish, jaldi loot karke zone dekho."
+    },
+    {
+      "file": "kill_streak_1.ogg",
+      "event": "STREAK",
+      "tone": "cheerful",
+      "line": "On fire ho aaj! Zabardast streak!"
+    },
+    {
+      "file": "kill_streak_2.ogg",
+      "event": "STREAK",
+      "tone": "funny",
+      "line": "Ruk ja bhai, poori lobby khali kar dega kya!"
+    },
+    {
+      "file": "kill_streak_3.ogg",
+      "event": "STREAK",
+      "tone": "coach",
+      "line": "Unstoppable streak! Heal karo aur over-push mat karna."
+    },
+    {
+      "file": "knocked_1.ogg",
+      "event": "KNOCKED_DOWN",
+      "tone": "cheerful",
+      "line": "Ek knock! Jaldi finish ya bait plan karo."
+    },
+    {
+      "file": "knocked_2.ogg",
+      "event": "KNOCKED_DOWN",
+      "tone": "coach",
+      "line": "Knock mila hai, rush se pehle teammate angle check karo."
+    },
+    {
+      "file": "win_booyah_1.ogg",
+      "event": "WIN",
+      "tone": "cheerful",
+      "line": "Yay! Booyah! Zabardast jeet, maza aa gaya!"
+    },
+    {
+      "file": "win_booyah_2.ogg",
+      "event": "WIN",
+      "tone": "funny",
+      "line": "Booyah! Aaj to party banti hai champion!"
+    },
+    {
+      "file": "win_booyah_3.ogg",
+      "event": "WIN",
+      "tone": "coach",
+      "line": "Well played victory! Rotation aur discipline top-notch tha."
+    },
+    {
+      "file": "loss_comfort_1.ogg",
+      "event": "LOSS",
+      "tone": "cheerful",
+      "line": "Koi nahi, agla match pakka tumhara hai!"
+    },
+    {
+      "file": "loss_comfort_2.ogg",
+      "event": "LOSS",
+      "tone": "funny",
+      "line": "Warmup tha bas! Asli game to agle match mein hoga."
+    },
+    {
+      "file": "loss_comfort_3.ogg",
+      "event": "LOSS",
+      "tone": "coach",
+      "line": "Koi baat nahi, galti samjho aur fresh reset karo."
+    },
+    {
+      "file": "call_incoming_1.ogg",
+      "event": "CALL",
+      "tone": "urgent",
+      "line": "Call aa raha hai, uthaun?"
+    },
+    {
+      "file": "call_incoming_2.ogg",
+      "event": "CALL",
+      "tone": "urgent",
+      "line": "Phone baj raha hai, accept karun ya ignore?"
+    },
+    {
+      "file": "heat_warn_1.ogg",
+      "event": "HEAT",
+      "tone": "urgent",
+      "line": "Phone kaafi garam ho gaya, 3D pause kar diya hai!"
+    },
+    {
+      "file": "heat_warn_2.ogg",
+      "event": "HEAT",
+      "tone": "urgent",
+      "line": "Heat warning! Graphics thoda kam karo aur break lo."
+    },
+    {
+      "file": "ram_low_1.ogg",
+      "event": "OOM_RISK",
+      "tone": "urgent",
+      "line": "RAM kam bachi hai, game bachane ke liye 3D off kar diya!"
+    },
+    {
+      "file": "ram_low_2.ogg",
+      "event": "OOM_RISK",
+      "tone": "urgent",
+      "line": "Low memory alert! 3D pause hai taaki game smooth chale."
+    },
+    {
+      "file": "battery_low_1.ogg",
+      "event": "BATTERY_LOW",
+      "tone": "urgent",
+      "line": "Battery low ho rahi hai, safe time par charger laga lena!"
+    },
+    {
+      "file": "ping_spike_1.ogg",
+      "event": "PING_SPIKE",
+      "tone": "warn",
+      "line": "Ping spike aaya hai, sambhal kar khelo!"
+    },
+    {
+      "file": "break_time_1.ogg",
+      "event": "BREAK_REMINDER",
+      "tone": "care",
+      "line": "Kaafi der ho gayi, aankhein aaram karo aur paani pee lo!"
+    },
+    {
+      "file": "break_time_2.ogg",
+      "event": "BREAK_REMINDER",
+      "tone": "care",
+      "line": "2 minute ka chhota break le lo, phir fresh comeback karenge!"
+    },
+    {
+      "file": "tip_generic_1.ogg",
+      "event": "TIP",
+      "tone": "cheerful",
+      "line": "Badhiya khel rahe ho, aise hi full focus rakho!"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mika embed example</title>
+<style>body{margin:0;background:#0b0f1c;color:#fff;font:16px system-ui}#box{width:260px;height:420px;margin:auto}button{margin:4px;padding:10px 14px}#log{padding:8px}</style>
+<div id="box"></div>
+<button id="d">Dance</button><button id="s">Say hello</button><button id="o">Meri skill</button>
+<div id="log"></div>
+<script type="module">
+import {createMika} from './mika-embed.js';
+const log=t=>document.getElementById('log').textContent=t;
+const mika=createMika(document.getElementById('box'),{user:'Dost'});
+mika.addSkill('order',['mera order','order status'],()=>log('Host app: order screen kholo'),'Order screen khol rahi hoon.');
+mika.on('ready',()=>log('Mika ready'));
+document.getElementById('d').onclick=()=>mika.do('dance');
+document.getElementById('s').onclick=()=>mika.say('Namaste! Main kisi bhi app mein reh sakti hoon.');
+document.getElementById('o').onclick=()=>mika.ask('mera order kahan hai');
+</script>

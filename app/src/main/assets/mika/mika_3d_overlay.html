@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mika 3D Lightweight Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    touch-action: none;
+    user-select: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+  }
+  #loading-dot {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(14, 18, 26, 0.82);
+    border: 1px solid rgba(53, 224, 255, 0.45);
+    color: #dff7ff;
+    font: 600 11px/1.2 system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #loading-dot.hidden { opacity: 0; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three/build/three.module.js",
+    "three/addons/": "./lib/three/examples/jsm/",
+    "@pixiv/three-vrm": "./lib/three-vrm.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading-dot">Mika loading…</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+/**
+ * Mika 3D Lightweight Viewer — Module 4
+ * Lightweight viewer tuned for low/mid-end Android devices.
+ *
+ * Query params supported:
+ *   ?float3d=1&fps=20&outfit=0&look=0
+ *   ?studio=1&fps=60&outfit=1&look=0
+ *
+ * Native JS Bridge hooks (called by FloatingMikaController.kt & MainActivity):
+ *   window.__mikaSetFps(fps)             -> 0 pauses loop; 15/20 in-game; 30/60/90 in studio
+ *   window.__mikaSetOutfit(indexOrFile)  -> exact outfit sync (fixes Outfit: Princess desync)
+ *   window.__mikaSetLook(index)          -> color tint on casual model.glb
+ *   window.__mikaReact(kind)             -> 'IDLE'|'WAVE'|'TALK'|'CHEER'|'CELEBRATE'|'COMFORT'|'WARN'
+ *   window.__mikaAction(action, mood)    -> 'wave'|'dance'|'jump'|'bow'|'stretch'|'spin'|'outfit'|'style'
+ *   window.__mikaSetSpeaking(active)     -> drives organic multi-vowel lip-sync (aa/ih/ou)
+ *   window.__mikaTalk(ms)                -> legacy timed lip-sync hook
+ *   window.__mikaMood(mood)              -> 'happy'|'surprised'|'relaxed'|'sad'|'angry'
+ *   window.__mikaSetPaused(paused)       -> instant rAF stop when screen off or backgrounded
+ *   window.__mikaDispose()               -> full GPU/VRM memory release before WebView.destroy()
+ */
+
+const params = new URLSearchParams(location.search);
+const IS_FLOAT = params.get('float3d') === '1' || params.get('embed') === '1';
+const IS_STUDIO = params.get('studio') === '1' && !IS_FLOAT;
+const INITIAL_FPS = Math.max(0, Math.min(90, Number(params.get('fps')) || (IS_FLOAT ? 20 : 60)));
+const INITIAL_OUTFIT = Math.max(0, Number(params.get('outfit')) || 0);
+const INITIAL_LOOK = Math.max(0, Number(params.get('look')) || 0);
+
+const stage = document.getElementById('stage');
+const loadingDot = document.getElementById('loading-dot');
+const hostBridge = window.Mika3dHost || window.Android || null;
+
+// Fallback outfit registry if config.json omits outfits list
+const DEFAULT_OUTFITS = [
+  { name: 'Casual', file: 'model.glb' },
+  { name: 'White Dress', file: 'whitedress.glb' }
+];
+
+let CFG = {
+  name: 'Mika',
+  model: 'model.glb',
+  startLook: INITIAL_LOOK,
+  outfits: DEFAULT_OUTFITS,
+  looks: []
+};
+
+// =========================================================================
+// 1. MALI-G57 MC2 LIGHTWEIGHT WEBGL RENDERER (ZERO SHADOWS, PIXEL RATIO 1)
+// =========================================================================
+
+const scene = new THREE.Scene();
+// Tight vertical FOV for crisp body-only framing (zero wasted empty padding)
+const camera = new THREE.PerspectiveCamera(IS_FLOAT ? 26 : 30, 1, 0.1, 25);
+
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({
+    antialias: IS_STUDIO,           // Antialias OFF in floating game overlay (4x GPU savings)
+    alpha: true,
+    powerPreference: IS_FLOAT ? 'low-power' : 'default',
+    depth: true,
+    stencil: false,
+    preserveDrawingBuffer: false
+  });
+  // Force pixelRatio=1 in float3d mode; cap at 1.5 even in Studio
+  renderer.setPixelRatio(IS_FLOAT ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.shadowMap.enabled = false; // Zero dynamic shadow pass cost
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  stage.appendChild(renderer.domElement);
+} catch (err) {
+  loadingDot.textContent = '3D unavailable';
+  if (hostBridge && hostBridge.on3dError) {
+    hostBridge.on3dError(String(err));
+  }
+}
+
+// Clean 2-light setup (cheaper than 3 lights, great anime visibility over bright games)
+scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+keyLight.position.set(1.0, 2.2, 3.0);
+scene.add(keyLight);
+
+// Subtle ground disc ONLY in Studio (hidden in floating game overlay)
+let studioDisc = null;
+if (IS_STUDIO) {
+  studioDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.42, 24),
+    new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.14 })
+  );
+  studioDisc.rotation.x = -Math.PI / 2;
+  scene.add(studioDisc);
+}
+
+const avatarRoot = new THREE.Group();
+scene.add(avatarRoot);
+
+// =========================================================================
+// 2. RESIZE & BODY-TIGHT CAMERA FRAMING
+// =========================================================================
+
+let vrm = null;
+let avatarHeight = 1.55;
+let avatarCenterY = 0.80;
+let userYaw = 0;
+
+function resizeRenderer() {
+  if (!renderer) return;
+  const w = Math.max(1, stage.clientWidth || window.innerWidth);
+  const h = Math.max(1, stage.clientHeight || window.innerHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  frameAvatarTightly();
+}
+
+function frameAvatarTightly() {
+  // Fit entire body tightly inside the WebView box so touch hitbox == body
+  const fovRad = THREE.MathUtils.degToRad(camera.fov);
+  const marginFactor = IS_FLOAT ? 1.08 : 1.24;
+  const distByHeight = (avatarHeight * marginFactor) / (2 * Math.tan(fovRad / 2));
+  const dist = Math.max(2.1, Math.min(5.2, distByHeight));
+  camera.position.set(0, avatarCenterY + (IS_FLOAT ? 0.03 : 0.06), dist);
+  camera.lookAt(0, avatarCenterY, 0);
+}
+
+window.addEventListener('resize', resizeRenderer);
+
+// 360 swipe rotation ONLY in Studio mode (in float3d mode native WindowManager handles drag)
+let studioDragMove = null;
+let studioDragUp = null;
+if (IS_STUDIO) {
+  let dragging = false;
+  let prevX = 0;
+  stage.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    prevX = e.clientX;
+  });
+  studioDragMove = (e) => {
+    if (!dragging) return;
+    userYaw += (e.clientX - prevX) * 0.012;
+    prevX = e.clientX;
+  };
+  studioDragUp = () => { dragging = false; };
+  window.addEventListener('pointermove', studioDragMove);
+  window.addEventListener('pointerup', studioDragUp);
+}
+
+// =========================================================================
+// 3. VRM / OUTFIT LOADER (EXACT INDEX SYNC — FIXES OUTFIT: PRINCESS BUG)
+// =========================================================================
+
+const loader = new GLTFLoader();
+loader.register((parser) => new VRMLoaderPlugin(parser));
+
+let currentOutfitIdx = INITIAL_OUTFIT;
+let currentLookIdx = INITIAL_LOOK;
+let pendingOutfitRequest = null;
+let isLoadingModel = false;
+let springJoints = [];
+
+function resolveOutfitEntry(indexOrFile) {
+  const list = (CFG.outfits && CFG.outfits.length) ? CFG.outfits : DEFAULT_OUTFITS;
+  if (typeof indexOrFile === 'number' && Number.isFinite(indexOrFile)) {
+    const idx = ((Math.floor(indexOrFile) % list.length) + list.length) % list.length;
+    return { idx, entry: list[idx] };
+  }
+  if (typeof indexOrFile === 'string') {
+    const needle = indexOrFile.trim().toLowerCase();
+    const foundIdx = list.findIndex((o) =>
+      o.file.toLowerCase() === needle || o.name.toLowerCase() === needle
+    );
+    if (foundIdx >= 0) return { idx: foundIdx, entry: list[foundIdx] };
+  }
+  return { idx: 0, entry: list[0] };
+}
+
+function disposeCurrentVrm() {
+  if (!vrm) return;
+  avatarRoot.remove(vrm.scene);
+  try { VRMUtils.deepDispose(vrm.scene); } catch (_) {}
+  vrm = null;
+  springJoints = [];
+}
+
+function loadOutfit(indexOrFile) {
+  const { idx, entry } = resolveOutfitEntry(indexOrFile);
+  if (isLoadingModel) {
+    pendingOutfitRequest = idx;
+    return;
+  }
+  if (vrm && idx === currentOutfitIdx) {
+    if (hostBridge && hostBridge.onOutfitLoaded) hostBridge.onOutfitLoaded(idx, entry.name);
+    return;
+  }
+
+  isLoadingModel = true;
+  loadingDot.textContent = entry.name + '…';
+  loadingDot.classList.remove('hidden');
+
+  loader.load(
+    entry.file,
+    (gltf) => {
+      isLoadingModel = false;
+      const loadedVrm = gltf.userData.vrm;
+      if (!loadedVrm) {
+        loadingDot.textContent = 'Invalid VRM';
+        return;
+      }
+
+      disposeCurrentVrm();
+      vrm = loadedVrm;
+      currentOutfitIdx = idx;
+
+      try { VRMUtils.rotateVRM0(vrm); } catch (_) {}
+      // Optimize GPU draw calls on mobile GPUs
+      try { VRMUtils.removeUnnecessaryVertices(vrm.scene); } catch (_) {}
+      vrm.scene.traverse((obj) => {
+        obj.frustumCulled = false;
+        obj.castShadow = false;
+        obj.receiveShadow = false;
+      });
+
+      avatarRoot.add(vrm.scene);
+
+      // Compute exact body bounding box for tight framing
+      const box = new THREE.Box3().setFromObject(vrm.scene);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      if (size.y > 0.4 && size.y < 3.0) {
+        avatarHeight = size.y;
+        avatarCenterY = center.y;
+      }
+      frameAvatarTightly();
+
+      // Lighter spring bone drag on low-power Mali GPU
+      springJoints = [...(vrm.springBoneManager?.joints || [])];
+      if (IS_FLOAT && springJoints.length > 16) {
+        // Keep physics responsive without choking 2-core CPU/GPU
+        springJoints = springJoints.slice(0, 16);
+      }
+      for (const j of springJoints) {
+        if (j && j.settings) {
+          j.settings.dragForce = Math.max(0.30, j.settings.dragForce * 0.8);
+          j._basePower = j.settings.gravityPower;
+        }
+      }
+
+      if (entry.file === CFG.model && CFG.looks && CFG.looks.length) {
+        applyCasualLook(currentLookIdx);
+      }
+
+      loadingDot.classList.add('hidden');
+      if (hostBridge && hostBridge.onOutfitLoaded) {
+        hostBridge.onOutfitLoaded(idx, entry.name);
+      }
+
+      if (pendingOutfitRequest !== null && pendingOutfitRequest !== currentOutfitIdx) {
+        const nextReq = pendingOutfitRequest;
+        pendingOutfitRequest = null;
+        loadOutfit(nextReq);
+      } else {
+        pendingOutfitRequest = null;
+      }
+    },
+    undefined,
+    (err) => {
+      isLoadingModel = false;
+      loadingDot.textContent = 'Load failed';
+      if (hostBridge && hostBridge.on3dError) {
+        hostBridge.on3dError('Outfit load failed (' + entry.file + '): ' + err);
+      }
+      // Fallback to base casual model if an outfit file failed
+      if (entry.file !== CFG.model) {
+        pendingOutfitRequest = null;
+        loadOutfit(0);
+      }
+    }
+  );
+}
+
+function applyCasualLook(lookIndex) {
+  if (!vrm || !CFG.looks || !CFG.looks.length) return;
+  const idx = ((lookIndex % CFG.looks.length) + CFG.looks.length) % CFG.looks.length;
+  currentLookIdx = idx;
+  const look = CFG.looks[idx];
+  const mats = [];
+  vrm.scene.traverse((o) => {
+    if (o.material) mats.push(...(Array.isArray(o.material) ? o.material : [o.material]));
+  });
+  for (const m of mats) {
+    const part = /HAIR/i.test(m.name) ? 'hair'
+      : /Tops/i.test(m.name) ? 'top'
+      : /Bottoms/i.test(m.name) ? 'bot'
+      : /Shoes/i.test(m.name) ? 'shoe' : null;
+    if (!part) continue;
+    const orig = m.userData._orig || (m.userData._orig = {
+      color: m.color ? m.color.clone() : null
+    });
+    if (!look.hair) {
+      if (orig.color && m.color) m.color.copy(orig.color);
+    } else if (m.color) {
+      const hex = part === 'hair' ? look.hair[0]
+        : part === 'top' ? look.top
+        : part === 'bot' ? look.bottom
+        : look.shoes;
+      if (hex) m.color.set(hex);
+    }
+    m.needsUpdate = true;
+  }
+}
+
+// =========================================================================
+// 4. NATURAL IDLE POSE (NO STIFF A-POSE), REACTIONS & LIP-SYNC
+// =========================================================================
+
+const ACTION_DURATIONS = {
+  wave: 2.2,
+  dance: 4.5,
+  jump: 1.1,
+  cheer: 2.0,
+  bow: 1.9,
+  stretch: 2.4,
+  spin: 1.5,
+  warn: 1.6
+};
+
+let activeAction = null;
+let mood = 'relaxed';
+let moodUntil = 0;
+let speakingActive = false;
+let timedTalkUntil = 0;
+let nextBlinkAt = performance.now() + 1800;
+let blinkUntil = 0;
+let doubleBlink = false;
+const exprSmooth = {};
+
+function getBone(name) {
+  return vrm && vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode(name) : null;
+}
+
+function setBoneRot(name, x, y, z) {
+  const b = getBone(name);
+  if (b) b.rotation.set(x, y, z);
+}
+
+function triggerAction(name, nextMood = null) {
+  if (nextMood) {
+    mood = nextMood;
+    moodUntil = performance.now() + 3200;
+  }
+  const dur = ACTION_DURATIONS[name];
+  if (dur) {
+    activeAction = { name, startMs: performance.now(), dur };
+  }
+}
+
+function updatePoseAndExpressions(tSec, dtSec, nowMs) {
+  if (!vrm) return;
+
+  // Gentle organic breathing & relaxed natural stance (replaces stiff A-pose)
+  const breath = Math.sin(tSec * 2.05) * 0.025;
+  const hipSway = Math.sin(tSec * 0.85) * 0.022;
+  const headNod = Math.sin(tSec * 1.1) * 0.028;
+  const headTurn = Math.sin(tSec * 0.55) * 0.075;
+
+  // Natural relaxed arms down close to sides with gentle elbow bend
+  setBoneRot('leftShoulder', 0, 0, -0.06);
+  setBoneRot('rightShoulder', 0, 0, 0.06);
+  setBoneRot('leftUpperArm', 0.06, 0.08, -1.24 - breath * 0.6);
+  setBoneRot('rightUpperArm', 0.06, -0.08, 1.24 + breath * 0.6);
+  setBoneRot('leftLowerArm', -0.22, -0.18, -0.08);
+  setBoneRot('rightLowerArm', -0.22, 0.18, 0.08);
+
+  setBoneRot('spine', breath * 0.5, Math.sin(tSec * 0.6) * 0.02, hipSway);
+  setBoneRot('chest', breath * 0.7, 0, 0);
+  setBoneRot('hips', 0, Math.sin(tSec * 0.45) * 0.02, -hipSway * 0.45);
+  setBoneRot('head', headNod + breath * 0.4, headTurn, Math.sin(tSec * 0.7) * 0.04);
+  setBoneRot('leftUpperLeg', 0, 0, 0.02);
+  setBoneRot('rightUpperLeg', 0, 0, -0.02);
+  setBoneRot('leftLowerLeg', 0, 0, 0);
+  setBoneRot('rightLowerLeg', 0, 0, 0);
+
+  let offsetX = 0;
+  let offsetY = 0;
+  let overrideFace = null;
+
+  if (activeAction) {
+    const el = (nowMs - activeAction.startMs) / 1000;
+    const p = el / activeAction.dur;
+    if (p >= 1) {
+      activeAction = null;
+    } else {
+      const env = Math.sin(Math.min(1, p * 5, (1 - p) * 5) * Math.PI * 0.5);
+      const n = activeAction.name;
+      if (n === 'wave') {
+        const w = Math.sin(el * 9.5);
+        setBoneRot('rightUpperArm', -0.15 * env, 0, 1.24 + (-0.25 - 1.24) * env);
+        setBoneRot('rightLowerArm', -0.12, 0, (1.45 + w * 0.45) * env);
+        setBoneRot('head', 0.04, -0.08 * env, -0.10 * env);
+        overrideFace = 'happy';
+      } else if (n === 'cheer') {
+        const bounce = Math.abs(Math.sin(el * 7.5));
+        offsetY = bounce * 0.06 * env;
+        setBoneRot('leftUpperArm', -0.25 * env, 0, -1.24 + (0.45 + 1.24) * env);
+        setBoneRot('rightUpperArm', -0.25 * env, 0, 1.24 + (-0.45 - 1.24) * env);
+        setBoneRot('leftLowerArm', -0.35 * env, 0, -0.35 * env);
+        setBoneRot('rightLowerArm', -0.35 * env, 0, 0.35 * env);
+        overrideFace = 'happy';
+      } else if (n === 'jump') {
+        const j = Math.sin(Math.PI * p);
+        offsetY = j * 0.24;
+        setBoneRot('leftUpperArm', 0, 0, -1.24 + j * 1.9);
+        setBoneRot('rightUpperArm', 0, 0, 1.24 - j * 1.9);
+        overrideFace = 'surprised';
+      } else if (n === 'dance') {
+        const b = Math.sin(el * 6.0);
+        offsetX = b * 0.08 * env;
+        offsetY = Math.abs(Math.sin(el * 12.0)) * 0.04 * env;
+        setBoneRot('leftUpperArm', -0.25 * env, 0, (-0.5 + b * 0.7) * env);
+        setBoneRot('rightUpperArm', -0.25 * env, 0, (0.5 + b * 0.7) * env);
+        setBoneRot('spine', 0, b * 0.22 * env, b * 0.12 * env);
+        setBoneRot('head', 0, 0, -b * 0.14 * env);
+        overrideFace = 'happy';
+      } else if (n === 'bow') {
+        const j = Math.sin(Math.PI * p);
+        setBoneRot('spine', j * 0.45, 0, 0);
+        setBoneRot('head', j * 0.22, 0, 0);
+        overrideFace = 'relaxed';
+      } else if (n === 'warn') {
+        const shake = Math.sin(el * 14.0) * 0.16 * env;
+        setBoneRot('head', 0.05, shake, 0);
+        setBoneRot('rightUpperArm', -0.35 * env, 0, 0.85 * env);
+        setBoneRot('rightLowerArm', -0.95 * env, 0, 0.35 * env);
+        overrideFace = 'surprised';
+      } else if (n === 'stretch') {
+        setBoneRot('leftUpperArm', 0, 0, -1.24 + (1.35 + 1.24) * env);
+        setBoneRot('rightUpperArm', 0, 0, 1.24 + (-1.35 - 1.24) * env);
+        setBoneRot('spine', -0.10 * env, 0, Math.sin(el * 2.5) * 0.10 * env);
+        overrideFace = 'relaxed';
+      } else if (n === 'spin') {
+        const ease = p * p * (3 - 2 * p);
+        avatarRoot.rotation.y = userYaw + ease * Math.PI * 2;
+      }
+    }
+  }
+
+  if (!activeAction || activeAction.name !== 'spin') {
+    avatarRoot.rotation.y += (userYaw - avatarRoot.rotation.y) * 0.18;
+  }
+  avatarRoot.position.x += (offsetX - avatarRoot.position.x) * 0.22;
+  avatarRoot.position.y += (offsetY - avatarRoot.position.y) * 0.28;
+
+  // Organic blinking with occasional double blink
+  if (nowMs >= nextBlinkAt) {
+    blinkUntil = nowMs + 125;
+    if (doubleBlink) {
+      doubleBlink = false;
+      nextBlinkAt = nowMs + 2500 + Math.random() * 2800;
+    } else if (Math.random() < 0.22) {
+      doubleBlink = true;
+      nextBlinkAt = nowMs + 230;
+    } else {
+      nextBlinkAt = nowMs + 2400 + Math.random() * 3200;
+    }
+  }
+
+  // Expressions + multi-vowel lip-sync
+  const em = vrm.expressionManager;
+  if (em) {
+    const isTalking = speakingActive || nowMs < timedTalkUntil;
+    const talkWave = isTalking ? (0.45 + 0.55 * Math.abs(Math.sin(tSec * 14.5))) : 0;
+    const altVowel = isTalking ? Math.max(0, Math.sin(tSec * 9.2)) * 0.45 : 0;
+
+    const targetMood = overrideFace || (nowMs < moodUntil ? mood : 'relaxed');
+    const desired = {
+      blink: nowMs < blinkUntil ? 1 : 0,
+      aa: talkWave * 0.78,
+      ih: altVowel,
+      happy: targetMood === 'happy' ? 0.85 : 0,
+      surprised: targetMood === 'surprised' ? 0.85 : 0,
+      sad: targetMood === 'sad' ? 0.80 : 0,
+      angry: targetMood === 'angry' ? 0.75 : 0,
+      relaxed: targetMood === 'relaxed' ? 0.35 : 0
+    };
+
+    for (const key in desired) {
+      const cur = exprSmooth[key] || 0;
+      const next = (key === 'blink' || key === 'aa' || key === 'ih')
+        ? desired[key]
+        : cur + (desired[key] - cur) * 0.18;
+      exprSmooth[key] = next;
+      try { em.setValue(key, next); } catch (_) {}
+    }
+  }
+
+  // Subtle hair/cloth breeze (lightweight)
+  if (springJoints.length) {
+    const bx = Math.sin(tSec * 1.4) * 0.45;
+    const bz = Math.cos(tSec * 1.0) * 0.25;
+    for (let i = 0; i < springJoints.length; i++) {
+      const j = springJoints[i];
+      if (j && j.settings) {
+        j.settings.gravityDir.set(bx, -1, bz).normalize();
+        j.settings.gravityPower = (j._basePower || 0.4) + 0.05;
+      }
+    }
+  }
+
+  if (vrm.lookAt) vrm.lookAt.target = camera;
+  vrm.update(Math.min(dtSec, 1 / 20));
+}
+
+// =========================================================================
+// 5. FPS-THROTTLED RENDER LOOP + REAL MEASURED FPS REPORTER
+// =========================================================================
+
+let targetFps = INITIAL_FPS;
+let paused = false;
+let disposed = false;
+let rafId = 0;
+let lastRenderMs = 0;
+
+let fpsCounterFrames = 0;
+let fpsCounterWindowStart = performance.now();
+let measuredFps = 0;
+
+function ensureRenderLoop() {
+  if (disposed || paused || targetFps <= 0 || document.hidden || rafId !== 0) return;
+  fpsCounterFrames = 0;
+  fpsCounterWindowStart = performance.now();
+  lastRenderMs = 0;
+  rafId = requestAnimationFrame(renderLoop);
+}
+
+function stopRenderLoop() {
+  if (rafId !== 0) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  lastRenderMs = 0;
+}
+
+function renderLoop(nowMs) {
+  rafId = 0;
+  if (disposed || paused || targetFps <= 0 || document.hidden) return;
+  rafId = requestAnimationFrame(renderLoop);
+
+  const minFrameMs = 1000 / targetFps;
+  const elapsed = nowMs - lastRenderMs;
+  if (lastRenderMs > 0 && elapsed < minFrameMs * 0.92) return;
+
+  const dtSec = lastRenderMs > 0 ? (elapsed / 1000) : (1 / targetFps);
+  lastRenderMs = nowMs;
+
+  updatePoseAndExpressions(nowMs / 1000, dtSec, nowMs);
+  if (renderer) renderer.render(scene, camera);
+
+  // Measure REAL achieved FPS every 1000ms and report to Android badge
+  fpsCounterFrames++;
+  const windowElapsed = nowMs - fpsCounterWindowStart;
+  if (windowElapsed >= 1000) {
+    measuredFps = Math.round((fpsCounterFrames * 1000) / windowElapsed);
+    fpsCounterFrames = 0;
+    fpsCounterWindowStart = nowMs;
+    if (hostBridge && hostBridge.onMeasuredFps) {
+      try { hostBridge.onMeasuredFps(measuredFps); } catch (_) {}
+    }
+  }
+}
+
+const onVisibilityChange = () => {
+  if (document.hidden) {
+    stopRenderLoop();
+  } else {
+    ensureRenderLoop();
+  }
+};
+document.addEventListener('visibilitychange', onVisibilityChange);
+
+// =========================================================================
+// 6. GLOBAL BRIDGE HOOKS (ULTRON ENGINE & ANDROID KOTLIN COMPATIBLE)
+// =========================================================================
+
+window.__mikaSetFps = (fps) => {
+  const n = Math.max(0, Math.min(90, Number(fps) || 0));
+  targetFps = n;
+  paused = (n === 0);
+  if (paused) {
+    measuredFps = 0;
+    stopRenderLoop();
+  } else {
+    ensureRenderLoop();
+  }
+};
+
+window.__mikaSetPaused = (flag) => {
+  paused = Boolean(flag);
+  if (paused) {
+    measuredFps = 0;
+    stopRenderLoop();
+  } else {
+    ensureRenderLoop();
+  }
+};
+
+window.__mikaSetOutfit = (indexOrFile) => {
+  loadOutfit(indexOrFile);
+};
+
+window.__mikaSetLook = (index) => {
+  applyCasualLook(Number(index) || 0);
+};
+
+window.__mikaSetSpeaking = (active) => {
+  speakingActive = Boolean(active);
+  if (!speakingActive) timedTalkUntil = 0;
+};
+
+window.__mikaTalk = (ms) => {
+  const dur = Number(ms) || 0;
+  timedTalkUntil = dur > 0 ? (performance.now() + dur) : 0;
+};
+
+window.__mikaMood = (m) => {
+  if (m) {
+    mood = String(m);
+    moodUntil = performance.now() + 3000;
+  }
+};
+
+window.__mikaReact = (kind) => {
+  const k = String(kind || '').toUpperCase();
+  if (k === 'CELEBRATE' || k === 'WIN' || k === 'VICTORY') triggerAction('dance', 'happy');
+  else if (k === 'CHEER' || k === 'HEADSHOT') triggerAction('cheer', 'happy');
+  else if (k === 'WAVE') triggerAction('wave', 'happy');
+  else if (k === 'COMFORT' || k === 'LOSS' || k === 'SAD') triggerAction('bow', 'relaxed');
+  else if (k === 'WARN') triggerAction('warn', 'surprised');
+  else if (k === 'TALK') {
+    mood = 'happy';
+    moodUntil = performance.now() + 2500;
+  }
+};
+
+window.__mikaAction = (action, nextMood) => {
+  const a = String(action || '').toLowerCase();
+  if (a === 'outfit') {
+    const list = (CFG.outfits && CFG.outfits.length) ? CFG.outfits : DEFAULT_OUTFITS;
+    loadOutfit((currentOutfitIdx + 1) % list.length);
+    return;
+  }
+  if (a === 'style') {
+    if (CFG.looks && CFG.looks.length) applyCasualLook((currentLookIdx + 1) % CFG.looks.length);
+    return;
+  }
+  triggerAction(a, nextMood || null);
+};
+
+window.__mikaGetMeasuredFps = () => measuredFps;
+
+window.__mikaDispose = () => {
+  disposed = true;
+  stopRenderLoop();
+  window.removeEventListener('resize', resizeRenderer);
+  if (studioDragMove) window.removeEventListener('pointermove', studioDragMove);
+  if (studioDragUp) window.removeEventListener('pointerup', studioDragUp);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  disposeCurrentVrm();
+  if (renderer) {
+    try {
+      const gl = renderer.getContext();
+      renderer.dispose();
+      const loseCtx = gl && gl.getExtension('WEBGL_LOSE_CONTEXT');
+      if (loseCtx) loseCtx.loseContext();
+    } catch (_) {}
+    renderer = null;
+  }
+};
+
+// =========================================================================
+// 7. BOOT
+// =========================================================================
+
+async function boot() {
+  try {
+    const res = await fetch('./config.json');
+    if (res.ok) {
+      const loadedCfg = await res.json();
+      CFG = { ...CFG, ...loadedCfg };
+      if (!Array.isArray(CFG.outfits) || !CFG.outfits.length) {
+        CFG.outfits = DEFAULT_OUTFITS;
+      }
+    }
+  } catch (_) {
+    // Use defaults cleanly if config.json is absent
+  }
+
+  resizeRenderer();
+  loadOutfit(INITIAL_OUTFIT);
+  ensureRenderLoop();
+}
+
+boot();
+</script>
+</body>
+</html>
