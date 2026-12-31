@@ -1,0 +1,29 @@
+name: Bug / Crash Report
+description: Report a bug, crash, lag, or device-specific issue in Mika Game Space
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Mika Game Space across different Android devices!
+        Do **not** include API keys, passwords, phone numbers, or personal data.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug, crash, or lag.
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Device Info (non-personal)
+      description: Auto-filled when opened from the app's Feedback & Bug Report screen.
+      placeholder: "App version, Phone model, Android version, SoC, RAM"
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash Log (optional, redacted)
+      description: Paste any copied crash log if available.
+      render: text

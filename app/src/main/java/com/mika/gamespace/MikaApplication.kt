@@ -23,6 +23,8 @@ class MikaApplication : Application() {
         System.setProperty("http.maxConnections", "6")
         // Recover settings if previous run crashed or was Force Stopped mid-session.
         runCatching { ProfileStateManager.restorePreviousSettings(this) }
+        // Load persisted UI language immediately (fast SharedPreferences read).
+        runCatching { com.mika.gamespace.data.AppLanguageStore.load(this) }
         // Fast one-time SoC/RAM-aware defaults (never blocks main thread or removes features).
         runCatching { com.mika.gamespace.data.MikaAutoOptimizer.ensureInitialDefaults(this) }
         installCrashHandler()
@@ -43,7 +45,12 @@ class MikaApplication : Application() {
             // Best-effort synchronous restore of DND / brightness before killing process
             runCatching { ProfileStateManager.restorePreviousSettings(this) }
             try {
-                val report = buildCrashReport(thread.name, throwable)
+                val report = com.mika.gamespace.data.CrashReportStore.redactSecrets(
+                    buildCrashReport(thread.name, throwable)
+                )
+                // Always persist locally first so next launch can offer transparent recovery/report
+                // even if Android 10+ blocks background startActivity().
+                com.mika.gamespace.data.CrashReportStore.saveCrash(this, report)
                 val intent = Intent(this, CrashActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     putExtra(CrashActivity.EXTRA_CRASH_LOG, report)
@@ -61,12 +68,24 @@ class MikaApplication : Application() {
         val sw = StringWriter()
         throwable.printStackTrace(PrintWriter(sw))
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(Date())
+        val extra = runCatching {
+            val info = com.mika.gamespace.data.DeviceCapabilities.get(this)
+            val fb = com.mika.gamespace.data.MikaAutoOptimizer.runtimeFallbacks.value
+            buildString {
+                appendLine("SoC: ${info.socLabel} | Cores: ${info.cpuCores} | ABI: ${info.primaryAbi}")
+                appendLine("RAM: ${info.ramLabel} | Tier: ${info.tier.label} | Max Hz: ${info.maxDisplayHz}")
+                if (fb.isNotEmpty()) {
+                    appendLine("Active fallbacks: ${fb.entries.joinToString { "${it.key}=${it.value}" }}")
+                }
+            }
+        }.getOrDefault("")
         return buildString {
             appendLine("Mika Game Space Crash Log")
             appendLine("Time: $time")
             appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            if (extra.isNotBlank()) append(extra)
             appendLine("Thread: $threadName")
             appendLine()
             appendLine(sw.toString())

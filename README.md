@@ -9,15 +9,20 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.2.2`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.2.2-public.apk](https://drive.google.com/file/d/1NEuIq8mshdyUcZuiGXKvmMS_4sWtDiWN/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.2.2`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.2.2)
-- **APK SHA-256:** `2573289713053a9aa9f5856c08bcc63928436692f740db08d4a14ba8ea6bff68`
+- **Signed APK (`v3.3.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.3.0-public.apk](https://drive.google.com/file/d/1gpWlld2vVDOmGlizJvE3EB0uxVQBElFm/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.3.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.3.0)
+- **APK SHA-256:** `e3bdf9e4b417bc8870a5d401125d7c668b8ba0291cbaed470a98645fb055285d`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Multi-Language System, Transparent Feedback & Stability (`v3.3.0`):**
+  - Instant runtime language switcher (**Hinglish / English / हिन्दी**) in Setup, Home Menu, and Sidebar Me tab (zero restart needed).
+  - Public **Feedback & Bug Report** sheet (GitHub Issue templates, Share, Copy) with full preview of optional non-personal device info and optional redacted crash log — **never uploaded silently**.
+  - Local secret-redacted crash store (`filesDir/crash_reports.json`, max 5) saved synchronously before `CrashActivity` + next-launch **Crash Recovery Dialog**.
+  - Stability fixes: removed unsafe `!!` force-unwraps across `MikaAutoOptimizer`, `AppNavHost`, `SessionLogsSheet`, and `ScreenCaptureService`; replaced hardcoded Home version badge with `BuildConfig.VERSION_NAME`.
 - **Crisp 3D Mika Graphics Fix (`v3.2.2`):**
   - Enabled MSAA antialiasing and device-tier adaptive DPR (`1.75`–`2.5` capped pixel ratio + `FLAG_HARDWARE_ACCELERATED`) in floating 3D overlay and Studio — eliminates blocky pixelation.
   - Balanced 3-point anime lighting (`HemisphereLight` + warm key + cyan rim light), texture anisotropy/mipmap filtering, cached greyscale texture tinting (`Mika lavender` gradient hair & shaded navy shorts), tighter framing (no clipped shoes), and `VRM 0.x` arm polarity fix.
@@ -129,7 +134,7 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — 7/7 passing: `DeviceAutoOptimizerTest` & `Phase4WatcherTest`)
+- Unit tests (`gradle testDebugUnitTest` — 10/10 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest` & `Phase4WatcherTest`)
 - Android Lint (`gradle lintDebug`)
 - R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
 - JavaScript syntax check (`node --check`) on Mika viewer scripts

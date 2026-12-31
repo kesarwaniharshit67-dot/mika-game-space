@@ -216,6 +216,37 @@ fun SetupScreen(
                 }
             }
 
+            // First-launch Language switcher (Hinglish / English / Hindi)
+            val setupLang = com.mika.gamespace.data.LocalAppLanguage.current
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                com.mika.gamespace.data.AppLanguage.entries.forEach { lang ->
+                    val selected = lang == setupLang
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) MikaColors.HomeNeonGreen.copy(alpha = 0.16f) else Color(0x55181C22))
+                            .border(
+                                1.dp,
+                                if (selected) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable { com.mika.gamespace.data.AppLanguageStore.set(context, lang) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lang.displayName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) MikaColors.HomeNeonGreen else MikaColors.TextPrimary
+                        )
+                    }
+                }
+            }
+
             // Progress pills
             Row(
                 modifier = Modifier.fillMaxWidth(),

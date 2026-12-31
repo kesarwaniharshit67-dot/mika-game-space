@@ -451,7 +451,9 @@ class ScreenCaptureService : Service() {
                 recorder.setVideoSize(width, height)
                 recorder.setVideoFrameRate(fps)
                 recorder.setVideoEncodingBitRate(bitrateBps)
-                recorder.setOutputFile(outputPfd!!.fileDescriptor)
+                val fd = outputPfd?.fileDescriptor
+                    ?: error("Recording output file descriptor unavailable")
+                recorder.setOutputFile(fd)
                 recorder.prepare()
 
                 virtualDisplay = projection.createVirtualDisplay(

@@ -37,8 +37,8 @@ android {
         applicationId = "com.mika.gamespace"
         minSdk = 26
         targetSdk = 34
-        versionCode = 22
-        versionName = "3.2.2"
+        versionCode = 23
+        versionName = "3.3.0"
 
         // Most physical Android phones use ARM ABIs; omitting x86/x86_64 cuts ~23 MB of ML Kit native libs.
         ndk {

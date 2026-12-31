@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mika.gamespace.capture.ScreenCaptureActivity
 import com.mika.gamespace.capture.ScreenCaptureService
 import com.mika.gamespace.data.AppLibraryLoader
+import com.mika.gamespace.data.CrashRecord
+import com.mika.gamespace.data.CrashReportStore
 import com.mika.gamespace.data.GameEntry
 import com.mika.gamespace.data.GameSpaceRepository
 import com.mika.gamespace.data.GameTimersManager
@@ -62,7 +64,9 @@ import com.mika.gamespace.profile.ProfileStateManager
 import com.mika.gamespace.stats.DeviceStatsMonitor
 import com.mika.gamespace.ui.components.AllGamesSheetContent
 import com.mika.gamespace.ui.components.AppPickerSheetContent
+import com.mika.gamespace.ui.components.CrashRecoveryDialog
 import com.mika.gamespace.ui.components.EsportsChecklistDialog
+import com.mika.gamespace.ui.components.FeedbackSheetContent
 import com.mika.gamespace.ui.components.GameNotesSheet
 import com.mika.gamespace.ui.components.MyMomentsSheetContent
 import com.mika.gamespace.ui.components.PermissionRationaleDialog
@@ -144,6 +148,9 @@ fun MikaGameSpaceApp(
     var showMomentsSheet by remember { mutableStateOf(false) }
     var showNotesSheet by remember { mutableStateOf(false) }
     var showEsportsDialog by remember { mutableStateOf(false) }
+    var showFeedbackSheet by remember { mutableStateOf(false) }
+    var feedbackCrashPrefill by remember { mutableStateOf<CrashRecord?>(null) }
+    var unseenCrash by remember { mutableStateOf<CrashRecord?>(CrashReportStore.getLatestUnseen(context)) }
     var launchingGame by remember { mutableStateOf<GameEntry?>(null) }
     var shortcutSlotPickerIndex by remember { mutableStateOf<Int?>(null) }
     var rationaleDialog by remember { mutableStateOf<RationaleKind?>(null) }
@@ -230,8 +237,8 @@ fun MikaGameSpaceApp(
     }
 
     LaunchedEffect(captureNotice) {
-        if (!captureNotice.isNullOrBlank()) {
-            showMessage(captureNotice!!)
+        captureNotice?.takeIf { it.isNotBlank() }?.let { msg ->
+            showMessage(msg)
             repo.setLatestCaptureNotice(null)
         }
     }
@@ -483,6 +490,10 @@ fun MikaGameSpaceApp(
                     onOpenEsportsChecklist = { showEsportsDialog = true },
                     onOpenMika = { currentScreen = AppScreen.MIKA },
                     onOpenSetup = { currentScreen = AppScreen.SETUP },
+                    onOpenFeedback = {
+                        feedbackCrashPrefill = null
+                        showFeedbackSheet = true
+                    },
                     onRequestUsageAccess = { rationaleDialog = RationaleKind.USAGE_ACCESS },
                     onSelectMode = { mode -> repo.setGameMode(selectedGame?.packageName, mode) },
                     onSelectTheme = { theme -> repo.setTheme(theme) }
@@ -1089,6 +1100,51 @@ fun MikaGameSpaceApp(
                 secondaryAccent = prefs.themeOption.brandAccent(),
                 onLaunchNow = { executeLaunch(target) },
                 onFinished = { launchingGame = null }
+            )
+        }
+
+        if (showFeedbackSheet) {
+            ModalBottomSheet(
+                onDismissRequest = {
+                    showFeedbackSheet = false
+                    feedbackCrashPrefill = null
+                },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = MikaColors.CardSurfaceSolid,
+                contentColor = MikaColors.TextPrimary
+            ) {
+                FeedbackSheetContent(
+                    accent = prefs.themeOption.brandAccent(),
+                    prefillCrash = feedbackCrashPrefill,
+                    onShowMessage = showMessage,
+                    onClose = {
+                        showFeedbackSheet = false
+                        feedbackCrashPrefill = null
+                    }
+                )
+            }
+        }
+
+        unseenCrash?.let { record ->
+            CrashRecoveryDialog(
+                record = record,
+                accent = prefs.themeOption.brandAccent(),
+                onReport = {
+                    CrashReportStore.markSeen(context, record.id)
+                    unseenCrash = null
+                    feedbackCrashPrefill = record
+                    showFeedbackSheet = true
+                },
+                onCopy = {
+                    CrashReportStore.copyToClipboard(context, "Mika Crash Log", record.log)
+                    CrashReportStore.markSeen(context, record.id)
+                    unseenCrash = null
+                    showMessage("Crash log copied!")
+                },
+                onDismiss = {
+                    CrashReportStore.markSeen(context, record.id)
+                    unseenCrash = null
+                }
             )
         }
 

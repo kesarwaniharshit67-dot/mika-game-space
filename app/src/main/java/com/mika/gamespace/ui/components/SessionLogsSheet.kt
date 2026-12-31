@@ -288,8 +288,10 @@ private fun TelemetryLineChart(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, style = MaterialTheme.typography.labelMedium)
-            val rangeStr = if (values.isNotEmpty()) {
-                "${values.minOrNull()!!.toInt()}–${values.maxOrNull()!!.toInt()}$unit"
+            val minV = values.minOrNull()
+            val maxV = values.maxOrNull()
+            val rangeStr = if (minV != null && maxV != null) {
+                "${minV.toInt()}–${maxV.toInt()}$unit"
             } else "--"
             Text(rangeStr, style = MaterialTheme.typography.labelSmall.copy(color = lineColor, fontWeight = FontWeight.Bold))
         }

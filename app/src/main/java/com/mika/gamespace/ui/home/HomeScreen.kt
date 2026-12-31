@@ -83,7 +83,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Language
+import com.mika.gamespace.BuildConfig
+import com.mika.gamespace.data.AppLanguage
+import com.mika.gamespace.data.AppLanguageStore
 import com.mika.gamespace.data.GameEntry
+import com.mika.gamespace.data.LocalAppLanguage
+import com.mika.gamespace.data.LocalAppStrings
 import com.mika.gamespace.data.PermissionsSnapshot
 import com.mika.gamespace.ui.components.LazyAppIcon
 import com.mika.gamespace.ui.state.AppThemeOption
@@ -121,6 +128,7 @@ fun HomeScreen(
     onOpenEsportsChecklist: () -> Unit,
     onOpenMika: () -> Unit,
     onOpenSetup: () -> Unit = {},
+    onOpenFeedback: () -> Unit = {},
     onRequestUsageAccess: () -> Unit,
     onSelectMode: (GamingMode) -> Unit,
     onSelectTheme: (AppThemeOption) -> Unit
@@ -247,6 +255,10 @@ fun HomeScreen(
                         showMenuSheet = false
                         onOpenSetup()
                     },
+                    onOpenFeedback = {
+                        showMenuSheet = false
+                        onOpenFeedback()
+                    },
                     onRequestUsageAccess = {
                         showMenuSheet = false
                         onRequestUsageAccess()
@@ -322,6 +334,7 @@ private fun HomePortraitLayout(
                 )
             }
 
+            val str = LocalAppStrings.current
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
@@ -334,7 +347,7 @@ private fun HomePortraitLayout(
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (overlayRunning) "Overlay active" else "v3.0 • Live",
+                    text = if (overlayRunning) str.overlayActive else "v${BuildConfig.VERSION_NAME} • Live",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (overlayRunning) MikaColors.HomeNeonGreen else MikaColors.TextSecondary
                 )
@@ -354,6 +367,7 @@ private fun HomePortraitLayout(
 
         Spacer(modifier = Modifier.height(22.dp))
 
+        val homeStr = LocalAppStrings.current
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -361,7 +375,7 @@ private fun HomePortraitLayout(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 AnimatedContent(
-                    targetState = Triple(selectedGame?.label ?: "No game added", playedMinutes, state.selectedMode.title),
+                    targetState = Triple(selectedGame?.label ?: homeStr.noGameAdded, playedMinutes, state.selectedMode.title),
                     transitionSpec = {
                         val dur = if (state.reduceEffects) 80 else 220
                         (slideInVertically(tween(dur)) { it / 3 } + fadeIn(tween(dur))) togetherWith
@@ -379,7 +393,7 @@ private fun HomePortraitLayout(
                         Spacer(modifier = Modifier.height(4.dp))
                         val playedLabel = minutes?.toString() ?: "--"
                         Text(
-                            text = "Played $playedLabel min in last 30 days",
+                            text = homeStr.playedIn30Days(playedLabel),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MikaColors.TextPrimary.copy(alpha = 0.88f),
                                 fontWeight = FontWeight.Medium
@@ -388,13 +402,13 @@ private fun HomePortraitLayout(
                         Spacer(modifier = Modifier.height(6.dp))
                         if (selectedGame != null && !hasUsageAccess) {
                             Text(
-                                text = "Tap to allow Usage access for play time",
+                                text = homeStr.allowUsageHint,
                                 style = MaterialTheme.typography.bodySmall.copy(color = MikaColors.HomeNeonGreen),
                                 modifier = Modifier.clickable(onClick = onRequestUsageAccess)
                             )
                         } else {
                             Text(
-                                text = "Mode: $modeTitle",
+                                text = homeStr.modeLabel(modeTitle),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MikaColors.TextSecondary)
                             )
                         }
@@ -413,7 +427,7 @@ private fun HomePortraitLayout(
         Spacer(modifier = Modifier.weight(1f))
 
         BottomActionBar(
-            launchLabel = if (selectedGame != null) "Launch" else "Add game",
+            launchLabel = if (selectedGame != null) homeStr.launch else homeStr.addGame,
             reduceEffects = state.reduceEffects,
             animateSheen = animateSheen,
             onOpenPerformance = onOpenPerformance,
@@ -770,10 +784,14 @@ private fun HomeMenuSheetContent(
     onOpenEsportsChecklist: () -> Unit,
     onOpenMika: () -> Unit,
     onOpenSetup: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onRequestUsageAccess: () -> Unit,
     onSelectTheme: (AppThemeOption) -> Unit,
     onClose: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val s = LocalAppStrings.current
+    val currentLang = LocalAppLanguage.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -787,7 +805,7 @@ private fun HomeMenuSheetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Mika Game Space", style = MaterialTheme.typography.titleLarge)
+            Text(s.menuTitle, style = MaterialTheme.typography.titleLarge)
             IconButton(onClick = onClose) {
                 Icon(Icons.Rounded.Close, contentDescription = "Close", tint = MikaColors.TextSecondary)
             }
@@ -795,75 +813,115 @@ private fun HomeMenuSheetContent(
 
         MenuOptionRow(
             icon = Icons.Rounded.AutoAwesome,
-            title = "Mika AI companion",
-            subtitle = "Lively 3D avatar (360°), floating 3D, outfits, voice & Keystore AI key",
+            title = s.menuMikaTitle,
+            subtitle = s.menuMikaSub,
             onClick = onOpenMika
         )
         MenuOptionRow(
             icon = Icons.Rounded.Tune,
-            title = "My gaming performance",
-            subtitle = "Live Triangle stats, Display, Controls, Network, Focus & Call Prompt",
+            title = s.menuPerfTitle,
+            subtitle = s.menuPerfSub,
             onClick = onOpenPerformance
         )
         MenuOptionRow(
             icon = Icons.Rounded.MilitaryTech,
-            title = "Esports pre-match checklist",
-            subtitle = "Verify DND, Call Silencer, Call Prompt, Clock & thermal before playing",
+            title = s.menuChecklistTitle,
+            subtitle = s.menuChecklistSub,
             onClick = onOpenEsportsChecklist
         )
         MenuOptionRow(
             icon = Icons.Rounded.PhotoLibrary,
-            title = "My Moments gallery",
-            subtitle = "Screenshots & recordings saved by Mika Game Space",
+            title = s.menuMomentsTitle,
+            subtitle = s.menuMomentsSub,
             onClick = onOpenGallery
         )
         MenuOptionRow(
             icon = Icons.Rounded.Timer,
-            title = "Game / respawn timers (4 slots)",
-            subtitle = "Simultaneous countdown timers with voice & notification alert",
+            title = s.menuTimersTitle,
+            subtitle = s.menuTimersSub,
             onClick = onOpenTimers
         )
         MenuOptionRow(
             icon = Icons.Rounded.EditNote,
-            title = "Notes & match counter",
-            subtitle = "Per-game notes, manual Kills/Wins/Losses tally, coin & dice",
+            title = s.menuNotesTitle,
+            subtitle = s.menuNotesSub,
             onClick = onOpenNotes
         )
         MenuOptionRow(
             icon = Icons.Rounded.PlayArrow,
-            title = if (overlayRunning) "Show floating MIKA BOOST handle" else "Start system side bar overlay",
-            subtitle = if (hasOverlayPerm) "Display over other apps: Allowed" else "Permission needed: Display over other apps",
+            title = if (overlayRunning) s.menuOverlayShow else s.menuOverlayStart,
+            subtitle = if (hasOverlayPerm) s.menuOverlayAllowed else s.menuOverlayNeeded,
             onClick = onStartSystemOverlay
         )
         MenuOptionRow(
             icon = Icons.Rounded.Speed,
-            title = "Session logs & graphs",
-            subtitle = "View temperature, free RAM, battery & warnings (incl. last 2 min)",
+            title = s.menuLogsTitle,
+            subtitle = s.menuLogsSub,
             onClick = onOpenSessionLogs
         )
         MenuOptionRow(
             icon = Icons.AutoMirrored.Rounded.ViewSidebar,
-            title = "In-app side bar preview",
-            subtitle = "Test MIKA BOOST layout without leaving app",
+            title = s.menuSidebarPreviewTitle,
+            subtitle = s.menuSidebarPreviewSub,
             onClick = onOpenSidebarPreview
         )
         MenuOptionRow(
             icon = Icons.Rounded.CheckCircle,
-            title = "Run setup again",
-            subtitle = "Review Mic, Phone, Notifications & special permissions",
+            title = s.menuSetupTitle,
+            subtitle = s.menuSetupSub,
             onClick = onOpenSetup
+        )
+        MenuOptionRow(
+            icon = Icons.Rounded.BugReport,
+            title = s.menuFeedbackTitle,
+            subtitle = s.menuFeedbackSub,
+            onClick = onOpenFeedback
         )
         if (!hasUsagePerm) {
             MenuOptionRow(
                 icon = Icons.Rounded.SportsEsports,
-                title = "Allow Usage access",
-                subtitle = "Needed for 30-day play time & auto-open in games",
+                title = s.menuUsageTitle,
+                subtitle = s.menuUsageSub,
                 onClick = onRequestUsageAccess
             )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Theme (8 brand styles)", style = MaterialTheme.typography.labelMedium, color = MikaColors.TextSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Language, contentDescription = null, tint = MikaColors.HomeNeonGreen, modifier = Modifier.size(16.dp))
+            Text(s.languageLabel, style = MaterialTheme.typography.labelMedium, color = MikaColors.TextSecondary)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AppLanguage.entries.forEach { lang ->
+                val selected = lang == currentLang
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) MikaColors.HomeNeonGreen.copy(alpha = 0.18f) else Color(0xFF1A1E24))
+                        .border(
+                            1.dp,
+                            if (selected) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { AppLanguageStore.set(context, lang) }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = lang.displayName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) MikaColors.HomeNeonGreen else MikaColors.TextPrimary
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(s.themeSection, style = MaterialTheme.typography.labelMedium, color = MikaColors.TextSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

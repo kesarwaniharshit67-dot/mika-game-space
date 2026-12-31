@@ -7,6 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.mika.gamespace.data.AppLanguageStore
+import com.mika.gamespace.data.LocalAppLanguage
+import com.mika.gamespace.data.LocalAppStrings
 import com.mika.gamespace.overlay.SidebarOverlayService
 import com.mika.gamespace.ui.navigation.MikaGameSpaceApp
 import com.mika.gamespace.ui.theme.MikaTheme
@@ -22,14 +28,22 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        AppLanguageStore.load(this)
         handleIncomingIntent(intent)
 
         setContent {
-            MikaTheme {
-                MikaGameSpaceApp(
-                    pendingOverlayAction = pendingOverlayAction,
-                    onConsumeOverlayAction = { pendingOverlayAction.value = null }
-                )
+            val lang by AppLanguageStore.language.collectAsState()
+            val strings = AppLanguageStore.stringsFor(lang)
+            CompositionLocalProvider(
+                LocalAppLanguage provides lang,
+                LocalAppStrings provides strings
+            ) {
+                MikaTheme {
+                    MikaGameSpaceApp(
+                        pendingOverlayAction = pendingOverlayAction,
+                        onConsumeOverlayAction = { pendingOverlayAction.value = null }
+                    )
+                }
             }
         }
     }

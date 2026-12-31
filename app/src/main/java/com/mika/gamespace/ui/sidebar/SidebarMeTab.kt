@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -176,6 +177,79 @@ fun SidebarMeTab(
                 Text("Mika settings", style = MaterialTheme.typography.labelMedium)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text("3D companion, outfits, voice & Keystore AI key", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        // Language switcher (Hinglish / English / Hindi)
+        val meCtx = androidx.compose.ui.platform.LocalContext.current
+        val meStrings = com.mika.gamespace.data.LocalAppStrings.current
+        val meLang = com.mika.gamespace.data.LocalAppLanguage.current
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MikaColors.TileSurface)
+                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(meStrings.languageLabel, style = MaterialTheme.typography.labelMedium, color = MikaColors.TextPrimary)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.mika.gamespace.data.AppLanguage.entries.forEach { lang ->
+                    val selected = lang == meLang
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) accent.copy(alpha = 0.2f) else Color(0x55181C22))
+                            .border(1.dp, if (selected) accent else Color(0x20FFFFFF), RoundedCornerShape(10.dp))
+                            .clickable { com.mika.gamespace.data.AppLanguageStore.set(meCtx, lang) }
+                            .padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lang.displayName,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) accent else MikaColors.TextPrimary
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        // Public feedback & bug report (transparent, user-initiated)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MikaColors.TileSurface)
+                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clickable {
+                    val summary = com.mika.gamespace.data.CrashReportStore.buildDeviceSummary(meCtx)
+                    val opened = com.mika.gamespace.data.CrashReportStore.openGitHubIssue(
+                        context = meCtx,
+                        title = "[Feedback] Mika Game Space",
+                        body = "### Device Info (Non-personal)\n```\n$summary\n```"
+                    )
+                    if (!opened) {
+                        com.mika.gamespace.data.CrashReportStore.shareTextReport(
+                            meCtx,
+                            "Mika Game Space Feedback",
+                            summary
+                        )
+                    }
+                }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.BugReport, contentDescription = null, tint = accent)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(meStrings.meFeedbackTitle, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(meStrings.meFeedbackSub, style = MaterialTheme.typography.bodySmall)
             }
         }
 

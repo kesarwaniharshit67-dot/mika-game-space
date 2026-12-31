@@ -265,7 +265,7 @@ object MikaAutoOptimizer {
                         else -> FeatureStatus.OK
                     },
                     detail = when {
-                        fallbacks.containsKey("webview_3d") -> fallbacks["webview_3d"]!!
+                        fallbacks.containsKey("webview_3d") -> fallbacks["webview_3d"] ?: "Fallback active"
                         !info.supportsWebView3d -> "WebView unavailable — voice/text fallback active"
                         !prof.default3dEnabled -> "Paused by default for smooth gaming (${prof.recommendedStudioFps} FPS cap on manual load)"
                         else -> "Ready (${prof.recommendedStudioFps} FPS Studio, ≤20 FPS in-game)"
@@ -282,7 +282,7 @@ object MikaAutoOptimizer {
                         else -> FeatureStatus.OK
                     },
                     detail = when {
-                        fallbacks.containsKey("ocr") -> fallbacks["ocr"]!!
+                        fallbacks.containsKey("ocr") -> fallbacks["ocr"] ?: "OCR fallback active"
                         !prof.enableDualOcr -> "Latin-only mode (${prof.ocrMaxLongEdge}px / ${prof.ocrMinIntervalMs}ms) to avoid OOM"
                         else -> "Bilingual ${prof.ocrMaxLongEdge}px • ${prof.ocrMinIntervalMs}ms interval"
                     }

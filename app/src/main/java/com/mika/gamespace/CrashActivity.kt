@@ -26,9 +26,13 @@ class CrashActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val crashLog = intent?.getStringExtra(EXTRA_CRASH_LOG)
+        val strings = com.mika.gamespace.data.AppLanguageStore.stringsFor(
+            com.mika.gamespace.data.AppLanguageStore.load(this)
+        )
+        val rawLog = intent?.getStringExtra(EXTRA_CRASH_LOG)
             ?.take(MAX_LOG_CHARS)
             ?: "Unknown error occurred during startup."
+        val crashLog = com.mika.gamespace.data.CrashReportStore.redactSecrets(rawLog)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -42,14 +46,14 @@ class CrashActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "Mika Game Space stopped"
+            text = strings.crashActivityTitle
             textSize = 22f
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
         }
 
         val subtitle = TextView(this).apply {
-            text = "Kuch error aa gaya. Neeche log copy karke bhej sakte hain:"
+            text = strings.crashActivitySubtitle
             textSize = 14f
             setTextColor(Color.parseColor("#B0B8C2"))
             setPadding(0, dp(8), 0, dp(16))
@@ -79,14 +83,14 @@ class CrashActivity : Activity() {
         }
         scrollView.addView(logText)
 
-        val buttonRow = LinearLayout(this).apply {
+        val reportRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(16), 0, 0)
+            setPadding(0, dp(14), 0, 0)
         }
 
-        val copyBtn = Button(this).apply {
-            text = "Copy Log"
+        val githubBtn = Button(this).apply {
+            text = strings.crashActivityGithub
             setTextColor(Color.BLACK)
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#00E639"))
@@ -96,20 +100,76 @@ class CrashActivity : Activity() {
                 marginEnd = dp(8)
             }
             setOnClickListener {
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("Mika Crash Log", crashLog))
-                Toast.makeText(this@CrashActivity, "Log copied!", Toast.LENGTH_SHORT).show()
+                val summary = crashLog.lineSequence()
+                    .firstOrNull { it.contains("Exception") || it.contains("Error") }
+                    ?.trim()
+                    ?.take(60)
+                    ?: "App crash"
+                val opened = com.mika.gamespace.data.CrashReportStore.openGitHubIssue(
+                    context = this@CrashActivity,
+                    title = "[Crash] $summary",
+                    body = "```\n${crashLog.take(3000)}\n```"
+                )
+                if (!opened) {
+                    com.mika.gamespace.data.CrashReportStore.copyToClipboard(this@CrashActivity, "Mika Crash Log", crashLog)
+                    Toast.makeText(this@CrashActivity, strings.feedbackNoBrowser, Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
-        val restartBtn = Button(this).apply {
-            text = "Restart App"
+        val shareBtn = Button(this).apply {
+            text = strings.crashActivityShare
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#2A3038"))
                 cornerRadius = dp(24).toFloat()
             }
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginStart = dp(8)
+            }
+            setOnClickListener {
+                com.mika.gamespace.data.CrashReportStore.shareTextReport(
+                    context = this@CrashActivity,
+                    subject = "Mika Game Space Crash Log",
+                    body = crashLog
+                )
+            }
+        }
+
+        reportRow.addView(githubBtn)
+        reportRow.addView(shareBtn)
+
+        val buttonRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, 0)
+        }
+
+        val copyBtn = Button(this).apply {
+            text = strings.crashActivityCopy
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#232830"))
+                cornerRadius = dp(24).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                marginEnd = dp(8)
+            }
+            setOnClickListener {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Mika Crash Log", crashLog))
+                Toast.makeText(this@CrashActivity, strings.feedbackCopied, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val restartBtn = Button(this).apply {
+            text = strings.crashActivityRestart
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#232830"))
+                cornerRadius = dp(24).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
                 marginStart = dp(8)
             }
             setOnClickListener {
@@ -127,6 +187,7 @@ class CrashActivity : Activity() {
         root.addView(title)
         root.addView(subtitle)
         root.addView(scrollView)
+        root.addView(reportRow)
         root.addView(buttonRow)
         setContentView(root)
     }
