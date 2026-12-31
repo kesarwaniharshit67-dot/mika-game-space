@@ -346,7 +346,8 @@ class MikaScreenWatcher(
                     }
                 }
 
-                val waitMs = policyOcrIntervalMs.coerceIn(1_200L, 4_000L)
+                val minTierWait = com.mika.gamespace.data.MikaAutoOptimizer.profile(appContext).ocrMinIntervalMs
+                val waitMs = maxOf(policyOcrIntervalMs, minTierWait).coerceIn(1_200L, 4_000L)
                 delay(waitMs)
             }
         }
@@ -375,8 +376,12 @@ class MikaScreenWatcher(
                     lastDetectedEvent = event?.name ?: cur.lastDetectedEvent
                 )
             }
-        } catch (ex: Exception) {
+        } catch (ex: Throwable) {
             Log.d(TAG, "Cropped OCR tick skipped: ${ex.message}")
+            com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                "ocr",
+                "OCR tick degraded safely: ${ex.javaClass.simpleName}"
+            )
             _state.update { it.copy(ocrRunning = false) }
         } finally {
             bannerBitmap?.let { if (!it.isRecycled) it.recycle() }
@@ -608,10 +613,12 @@ class MikaScreenWatcher(
         @Suppress("DEPRECATION")
         windowManager.defaultDisplay.getRealMetrics(metrics)
         // Games landscape hote hain; consent portrait screen par mile tab bhi landscape capture
+        val maxEdge = com.mika.gamespace.data.MikaAutoOptimizer.profile(appContext)
+            .ocrMaxLongEdge.coerceIn(480, MAX_CAPTURE_LONG_EDGE.coerceAtLeast(1280))
         val (w, h) = computeLandscapeCaptureDimensions(
             metrics.widthPixels,
             metrics.heightPixels,
-            MAX_CAPTURE_LONG_EDGE
+            maxEdge
         )
         return Triple(w, h, metrics.densityDpi.coerceAtLeast(160))
     }

@@ -69,7 +69,7 @@ enum class HandleSide(val label: String) {
 
 enum class RefreshRateChoice(val label: String, val subtitle: String) {
     STANDARD("Standard", "Save battery (60 Hz)"),
-    HIGH("High", "Smoother display (90 Hz)")
+    HIGH("High", "Smoother display (max Hz)")
 }
 
 enum class AppThemeOption(val label: String) {

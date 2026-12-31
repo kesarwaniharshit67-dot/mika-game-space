@@ -148,7 +148,14 @@ class MikaMemoryStore private constructor(private val appContext: Context) {
     fun setPersonalityName(name: String) = update { it.copy(personalityName = name) }
     fun setChattinessName(name: String) = update { it.copy(chattinessName = name) }
     fun setPreferCloudVoice(prefer: Boolean) = update { it.copy(preferCloudVoice = prefer) }
-    fun setStudioFps(fps: Int) = update { it.copy(studioFps = if (fps >= 90) 90 else 60) }
+    fun setStudioFps(fps: Int) = update {
+        val norm = when {
+            fps >= 90 -> 90
+            fps <= 30 -> 30
+            else -> 60
+        }
+        it.copy(studioFps = norm)
+    }
     fun setMutedEventsCsv(csv: String) = update { it.copy(mutedEventsCsv = csv) }
     fun setEliteMemory(map: Map<String, String>) = update { it.copy(eliteMemory = map.toMap()) }
     fun setBannerWordsForEvent(eventName: String, wordsCsv: String) = update { cur ->
@@ -317,7 +324,11 @@ class MikaMemoryStore private constructor(private val appContext: Context) {
             personalityName = prefs.getString(KEY_PERSONALITY, "CHEERFUL") ?: "CHEERFUL",
             chattinessName = prefs.getString(KEY_CHATTINESS, "NORMAL") ?: "NORMAL",
             preferCloudVoice = prefs.getBoolean(KEY_PREFER_CLOUD, false),
-            studioFps = if (prefs.getInt(KEY_STUDIO_FPS, 60) >= 90) 90 else 60,
+            studioFps = when (val saved = prefs.getInt(KEY_STUDIO_FPS, 60)) {
+                in 90..Int.MAX_VALUE -> 90
+                in Int.MIN_VALUE..30 -> 30
+                else -> 60
+            },
             mutedEventsCsv = prefs.getString(KEY_MUTED_EVENTS, "") ?: "",
             eliteMemory = eliteMem,
             bannerWords = bannerWords

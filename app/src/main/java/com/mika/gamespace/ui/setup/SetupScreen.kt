@@ -258,8 +258,8 @@ fun SetupScreen(
                     )
                     Text(
                         text = buildString {
-                            append(device.ramLabel)
-                            if (device.isLowEndDevice) append(" • Low-RAM mode: 3D Mika default OFF")
+                            append("${device.socLabel} • ${device.cpuCores} cores • ${device.ramLabel} • ${device.tier.label}")
+                            if (device.isLowEndDevice) append("\nMika auto-tuned: 3D default OFF (manually ON kar sakte ho)")
                         },
                         style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
                     )

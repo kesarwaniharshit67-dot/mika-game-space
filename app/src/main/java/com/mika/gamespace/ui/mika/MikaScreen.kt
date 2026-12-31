@@ -456,7 +456,13 @@ fun MikaScreen(
                                 initialOutfit = mikaState.outfitIndex,
                                 onMeasuredFps = { fps -> studioMeasuredFps = fps },
                                 onCreated = { webViewRef = it },
-                                onError = { msg -> webViewError = msg }
+                                onError = { msg ->
+                                    webViewError = msg
+                                    com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                                        "webview_3d",
+                                        msg.ifBlank { "3D WebView unavailable — voice/text mode active." }
+                                    )
+                                }
                             )
                         }
                     )
@@ -519,7 +525,11 @@ fun MikaScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        listOf(60, 90).forEach { target ->
+                        val maxHz = remember(context) {
+                            com.mika.gamespace.data.DeviceCapabilities.get(context).maxDisplayHz ?: 90
+                        }
+                        val fpsChoices = if (maxHz >= 90) listOf(30, 60, 90) else listOf(30, 60)
+                        fpsChoices.forEach { target ->
                             val sel = mikaState.studioFps == target
                             Text(
                                 text = "${target}",

@@ -504,6 +504,16 @@ object MikaCommandRegistry {
             execute = { _, _, stats, _ ->
                 MikaCommandOutcome("Screen refresh rate abhi ${stats.screenHz?.let { "$it Hz" } ?: "-- Hz"} hai.")
             }
+        ),
+        MikaCommandSpec(
+            id = "auto_optimize",
+            label = "Auto-optimize app",
+            description = "Detect SoC, RAM & capabilities and tune Mika settings automatically",
+            matches = { Regex("""(auto[\s-]?optimize|phone optimize|optimize karo|app optimize|device check)""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                val report = com.mika.gamespace.data.MikaAutoOptimizer.applyAutoOptimize(ctx)
+                MikaCommandOutcome("Optimize kar diya! ${report.lastSummary}", mood = "happy")
+            }
         )
     )
 

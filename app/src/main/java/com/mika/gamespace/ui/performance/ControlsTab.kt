@@ -22,6 +22,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -333,6 +336,129 @@ fun ControlsTab(
             }
         }
 
+        val optFallbacks by com.mika.gamespace.data.MikaAutoOptimizer.runtimeFallbacks.collectAsState()
+        var optTick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        val optReport = androidx.compose.runtime.remember(optTick, optFallbacks) {
+            com.mika.gamespace.data.MikaAutoOptimizer.buildReport(context)
+        }
+        var showAllChecks by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(MikaColors.CardSurface)
+                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Mika AI Auto-Optimizer",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "${optReport.device.socLabel} • ${optReport.device.cpuCores} cores • ${optReport.device.primaryAbi.ifBlank { "--" }} • ${optReport.device.ramLabel}",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(accent.copy(alpha = 0.16f))
+                        .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = optReport.profile.tier.label,
+                        style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+
+            Text(
+                text = "Koi feature remove nahi hota. Agar koi feature is device par supported na ho ya fail ho, to Mika automatically safe fallback aur tuned settings lagata hai (CPU/GPU overclock nahi karta).",
+                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
+            )
+
+            Text(
+                text = optReport.lastSummary,
+                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextPrimary)
+            )
+
+            val visibleChecks = if (showAllChecks) optReport.checks else optReport.checks.take(4)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                visibleChecks.forEach { check ->
+                    val badge = when (check.status) {
+                        com.mika.gamespace.data.FeatureStatus.OK -> "✅"
+                        com.mika.gamespace.data.FeatureStatus.OPTIMIZED -> "⚡"
+                        com.mika.gamespace.data.FeatureStatus.FALLBACK -> "⚠️"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x4410141A))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(badge, fontSize = 13.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                check.label,
+                                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                check.detail,
+                                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary, fontSize = 10.sp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accent.copy(alpha = 0.2f))
+                        .border(1.dp, accent, RoundedCornerShape(14.dp))
+                        .clickable {
+                            com.mika.gamespace.data.MikaAutoOptimizer.applyAutoOptimize(context)
+                            optTick++
+                        }
+                        .padding(vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Auto-optimize now",
+                        style = MaterialTheme.typography.labelMedium.copy(color = accent, fontWeight = FontWeight.Bold)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x553E454E))
+                        .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                        .clickable { showAllChecks = !showAllChecks }
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (showAllChecks) "Less" else "All (${optReport.checks.size})",
+                        style = MaterialTheme.typography.labelMedium.copy(color = MikaColors.TextPrimary)
+                    )
+                }
+            }
+        }
+
         val ignoringBat = PermissionHelper.isIgnoringBatteryOptimizations(context)
         if (!ignoringBat) {
             Column(
@@ -350,7 +476,8 @@ fun ControlsTab(
                     style = MaterialTheme.typography.labelMedium.copy(color = accent, fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = "Kuch phone brands background mein side bar service band kar sakte hain. Tap karke Unrestricted / Don't optimize choose kar sakte ho.",
+                    text = optReport.profile.oemKillRiskHint
+                        ?: "Kuch phone brands background mein side bar service band kar sakte hain. Tap karke Unrestricted / Don't optimize choose kar sakte ho.",
                     style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
                 )
             }

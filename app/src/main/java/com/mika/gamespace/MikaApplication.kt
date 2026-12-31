@@ -23,6 +23,8 @@ class MikaApplication : Application() {
         System.setProperty("http.maxConnections", "6")
         // Recover settings if previous run crashed or was Force Stopped mid-session.
         runCatching { ProfileStateManager.restorePreviousSettings(this) }
+        // Fast one-time SoC/RAM-aware defaults (never blocks main thread or removes features).
+        runCatching { com.mika.gamespace.data.MikaAutoOptimizer.ensureInitialDefaults(this) }
         installCrashHandler()
     }
 

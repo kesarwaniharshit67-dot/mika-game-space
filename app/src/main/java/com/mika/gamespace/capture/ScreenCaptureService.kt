@@ -208,10 +208,13 @@ class ScreenCaptureService : Service() {
             return
         }
         stopWatcherInternal()
+        val optProfile = com.mika.gamespace.data.MikaAutoOptimizer.profile(this)
         val watcher = com.mika.gamespace.ultron.MikaScreenWatcher(
             context = this,
             scope = serviceScope,
-            ocrEngine = com.mika.gamespace.ultron.MlKitBilingualOcrEngine(),
+            ocrEngine = com.mika.gamespace.ultron.MlKitBilingualOcrEngine(
+                enableDevanagari = optProfile.enableDualOcr
+            ),
             apiKeyProvider = {
                 com.mika.gamespace.mika.MikaKeystore.readApiKey(this)
                     ?: com.mika.gamespace.mika.MikaKeystore.readVoiceKey(
@@ -420,11 +423,7 @@ class ScreenCaptureService : Service() {
         projection.registerCallback(projectionCallback, mainHandler)
 
         val (rawW, rawH, dpi) = currentMetrics()
-        // Keep even dimensions capped reasonably for smooth 30fps on mid/low-end hardware
-        val maxLong = 1280
-        val scale = if (maxOf(rawW, rawH) > maxLong) maxLong.toFloat() / maxOf(rawW, rawH) else 1f
-        val width = ((rawW * scale).toInt() and 1.inv()).coerceAtLeast(360)
-        val height = ((rawH * scale).toInt() and 1.inv()).coerceAtLeast(360)
+        val optProfile = com.mika.gamespace.data.MikaAutoOptimizer.profile(this)
 
         val uriAndPfd = createVideoOutput()
         if (uriAndPfd == null) {
@@ -435,45 +434,82 @@ class ScreenCaptureService : Service() {
         outputUri = uriAndPfd.first
         outputPfd = uriAndPfd.second
 
-        val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            MediaRecorder(this)
-        } else {
-            @Suppress("DEPRECATION")
-            MediaRecorder()
+        fun tryStartEncoder(maxLong: Int, fps: Int, bitrateBps: Int): Boolean {
+            val scale = if (maxOf(rawW, rawH) > maxLong) maxLong.toFloat() / maxOf(rawW, rawH) else 1f
+            val width = ((rawW * scale).toInt() and 1.inv()).coerceAtLeast(360)
+            val height = ((rawH * scale).toInt() and 1.inv()).coerceAtLeast(360)
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(this)
+            } else {
+                @Suppress("DEPRECATION")
+                MediaRecorder()
+            }
+            val started = runCatching {
+                recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE)
+                recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+                recorder.setVideoSize(width, height)
+                recorder.setVideoFrameRate(fps)
+                recorder.setVideoEncodingBitRate(bitrateBps)
+                recorder.setOutputFile(outputPfd!!.fileDescriptor)
+                recorder.prepare()
+
+                virtualDisplay = projection.createVirtualDisplay(
+                    "MikaRecording",
+                    width,
+                    height,
+                    dpi,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    recorder.surface,
+                    null,
+                    mainHandler
+                )
+                recorder.start()
+                mediaRecorder = recorder
+                true
+            }.getOrDefault(false)
+            if (!started) {
+                runCatching { virtualDisplay?.release() }
+                virtualDisplay = null
+                runCatching { recorder.reset() }
+                runCatching { recorder.release() }
+            }
+            return started
         }
 
-        val ok = runCatching {
-            recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE)
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-            recorder.setVideoSize(width, height)
-            recorder.setVideoFrameRate(30)
-            recorder.setVideoEncodingBitRate(5_000_000)
-            recorder.setOutputFile(outputPfd!!.fileDescriptor)
-            recorder.prepare()
+        var ok = tryStartEncoder(
+            maxLong = optProfile.recordMaxLongEdge,
+            fps = optProfile.recordFps,
+            bitrateBps = optProfile.recordBitrateBps
+        )
+        var usedFallback = false
+        if (!ok) {
+            // Auto-optimize fallback for older/picky SoC H.264 encoders: 720px max edge, 24fps, 2.5Mbps
+            ok = tryStartEncoder(maxLong = 720, fps = 24, bitrateBps = 2_500_000)
+            usedFallback = ok
+            if (ok) {
+                com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                    "video_encoder",
+                    "Auto-switched to safe 720p/24fps encoder profile for this SoC."
+                )
+            } else {
+                com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                    "video_encoder",
+                    "Hardware H.264 recording unsupported on this device."
+                )
+            }
+        }
 
-            virtualDisplay = projection.createVirtualDisplay(
-                "MikaRecording",
-                width,
-                height,
-                dpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                recorder.surface,
-                null,
-                mainHandler
-            )
-            recorder.start()
-            mediaRecorder = recorder
+        if (ok) {
             isRecordingActive = true
             repo.setScreenRecording(true)
-            repo.setLatestCaptureNotice("Recording started (video only).")
-            true
-        }.getOrDefault(false)
-
-        if (!ok) {
-            runCatching { recorder.release() }
+            repo.setLatestCaptureNotice(
+                if (usedFallback) "Recording started (auto-tuned safe 720p/24fps mode)."
+                else "Recording started (video only)."
+            )
+        } else {
             cleanupPendingVideo()
-            repo.setLatestCaptureNotice("Screen recording failed to start.")
+            repo.setLatestCaptureNotice("Screen recording failed to start on this device.")
             cleanupAndStop()
         }
     }

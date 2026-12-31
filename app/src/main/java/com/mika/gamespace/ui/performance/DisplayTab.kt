@@ -83,8 +83,11 @@ fun DisplayTab(
                 )
             }
 
+            val maxHz = com.mika.gamespace.data.DeviceCapabilities.get(context).maxDisplayHz
             Text(
-                text = "Android bina root ke refresh rate directly switch nahi karne deta. Neeche card tap karne par system Display Settings khul jayegi.",
+                text = "Android bina root ke refresh rate directly switch nahi karne deta. " +
+                    (maxHz?.let { "Device max display: $it Hz. " } ?: "") +
+                    "Neeche card tap karne par system Display Settings khul jayegi.",
                 style = MaterialTheme.typography.bodySmall
             )
 
