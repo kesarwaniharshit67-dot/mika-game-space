@@ -153,13 +153,14 @@ object MikaRuntime {
             brain.register(GameSpaceCommandsModule(appCtx))
             brain.register(SessionTrackerModule(appCtx))
             brain.register(DeviceTelemetryModule(appCtx))
+            brain.register(AutoOptimizerModule(appCtx))
             _brainStatus.value = brain.status()
         }
     }
 
     /**
      * Hydrates persisted settings into MikaBrain (personality, chattiness, cloud voice,
-     * player name, muted events, Elite memory vault, and custom OCR banner words).
+     * player name, muted events, Elite memory vault, device SoC/tier, and custom OCR banner words).
      */
     fun hydrateFromPrefs(context: Context, brain: MikaBrain) {
         val mem = MikaMemoryStore.get(context).state.value
@@ -176,6 +177,12 @@ object MikaRuntime {
         brain.apex.importMuted(mem.mutedEventsCsv)
         if (mem.eliteMemory.isNotEmpty()) {
             brain.elite.importMemory(mem.eliteMemory)
+        }
+        runCatching {
+            val info = com.mika.gamespace.data.DeviceCapabilities.get(context)
+            brain.elite.remember("device_soc", info.socLabel)
+            brain.elite.remember("device_tier", info.tier.label)
+            brain.elite.remember("device_ram", info.ramLabel)
         }
         mem.bannerWords.forEach { (eventName, csv) ->
             val ev = UltronEngine.Event.entries.firstOrNull { it.name == eventName } ?: return@forEach
@@ -194,8 +201,8 @@ object MikaRuntime {
     }
 
     /**
-     * Used when a foreground screen (e.g. MikaScreen) triggers brain.handle/offer while
-     * SidebarOverlayService isn't actively looping yet, so MikaBrain STILL gates and speaks it.
+     * Used when a foreground screen (e.g. MikaScreen or Bubble) triggers brain.handle/offer while
+     * SidebarOverlayService isn't actively looping yet, so MikaBrain + EliteUltron stay active.
      */
     fun flushPendingIfOrchestratorIdle(context: Context) {
         val orch = orchestrator
@@ -205,13 +212,35 @@ object MikaRuntime {
         val vm = getVoiceManager(appCtx)
         val stats = DeviceStatsMonitor.get(appCtx).stats.value
         val now = SystemClock.elapsedRealtime()
+        val tempC = stats.temperatureCelsius ?: 34f
+        val freeRamMb = stats.freeRamMb ?: 1000L
+        val activeGamePkg = GameSpaceRepository.get(appCtx).activeGamePackage.value
+        runCatching {
+            val eliteInput = EliteUltron.EliteTelemetryInput(
+                now,
+                tempC,
+                stats.thermalHeadroom ?: -1f,
+                -1,
+                freeRamMb,
+                0L,
+                stats.pingMs ?: -1,
+                stats.screenHz ?: 60,
+                measuredFloat3dFps.value,
+                -1,
+                false,
+                activeGamePkg != null,
+                activeGamePkg
+            )
+            val directive = brain.elite.supervise(eliteInput)
+            updateEliteEstimatedLoad(directive.estimatedSocLoadPct)
+        }
         val state = UltronEngine.PhoneState.builder(now)
-            .tempC(stats.temperatureCelsius ?: 34f)
+            .tempC(tempC)
             .batteryPct(stats.batteryPercent ?: 100)
             .charging(stats.isCharging)
-            .freeRamMb(stats.freeRamMb ?: 1000L)
+            .freeRamMb(freeRamMb)
             .pingMs(stats.pingMs ?: -1)
-            .inGame(GameSpaceRepository.get(appCtx).activeGamePackage.value != null)
+            .inGame(activeGamePkg != null)
             .inMikaStudio(true)
             .screenOn(true)
             .speaking(vm.isSpeakingNow())

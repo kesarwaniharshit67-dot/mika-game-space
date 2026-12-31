@@ -151,7 +151,8 @@ class GameSpaceCommandsModule(private val appContext: Context) : MikaBrain.Modul
             "session_time",
             "status_temp",
             "status_battery",
-            "status_ping"
+            "status_ping",
+            "auto_optimize"
         )
     }
 }
@@ -204,3 +205,62 @@ class DeviceTelemetryModule(private val appContext: Context) : MikaBrain.Module 
 
     override fun tick(frame: UltronEngine.ControlFrame?, nowMs: Long): String? = null
 }
+
+/**
+ * Connects [com.mika.gamespace.data.MikaAutoOptimizer] directly into MikaBrain & EliteUltron:
+ * - Handles SoC/device check & auto-optimize commands inside MikaBrain.
+ * - Watches runtime fallback events and announces each new fallback ONCE via MikaBrain.
+ * - Stores detected SoC/RAM/tier and active fallback notes inside EliteUltron memory.
+ */
+class AutoOptimizerModule(private val appContext: Context) : MikaBrain.Module {
+    private val announcedFallbacks = mutableSetOf<String>()
+
+    override fun name(): String = "AutoOptimizer"
+
+    override fun handle(input: String?, nowMs: Long): String? {
+        val t = input?.lowercase(Locale.ROOT)?.trim().orEmpty()
+        if (t.isEmpty()) return null
+        if (Regex("""(auto[\s-]?optimize|phone optimize|optimize karo|app optimize|device check)""").containsMatchIn(t)) {
+            val report = com.mika.gamespace.data.MikaAutoOptimizer.applyAutoOptimize(appContext)
+            syncDeviceMemory(report)
+            return "Optimize kar diya! ${report.lastSummary}"
+        }
+        if (Regex("""\b(soc|chipset|processor|fallback)\b""").containsMatchIn(t)) {
+            val report = com.mika.gamespace.data.MikaAutoOptimizer.buildReport(appContext)
+            syncDeviceMemory(report)
+            val fb = if (report.runtimeFallbacks.isEmpty()) {
+                "Koi runtime fallback active nahi hai."
+            } else {
+                "Active fallbacks: ${report.runtimeFallbacks.entries.joinToString { "${it.key}: ${it.value}" }}"
+            }
+            return "${report.device.socLabel} (${report.profile.tier.label}, ${report.device.ramLabel}). $fb"
+        }
+        return null
+    }
+
+    override fun tick(frame: UltronEngine.ControlFrame?, nowMs: Long): String? {
+        val current = com.mika.gamespace.data.MikaAutoOptimizer.runtimeFallbacks.value
+        for ((key, reason) in current) {
+            if (announcedFallbacks.add(key)) {
+                MikaRuntime.getBrain(appContext).elite.remember("fallback_$key", reason)
+                return when (key) {
+                    "video_encoder" -> "Recording encoder adjust kar diya: safe fallback active."
+                    "ocr" -> "OCR memory-safe fallback mode par shift ho gaya."
+                    "webview_3d" -> "3D WebView unavailable hai — voice aur text mode active hai."
+                    "tts" -> "Phone TTS missing hai — cloud voice ya subtitles use karungi."
+                    "speech_mic" -> "Mic speech service missing hai — text box se baat karo."
+                    else -> null
+                }
+            }
+        }
+        return null
+    }
+
+    private fun syncDeviceMemory(report: com.mika.gamespace.data.AutoOptimizeReport) {
+        val elite = MikaRuntime.getBrain(appContext).elite
+        elite.remember("device_soc", report.device.socLabel)
+        elite.remember("device_tier", report.profile.tier.label)
+        elite.remember("device_ram", report.device.ramLabel)
+    }
+}
+

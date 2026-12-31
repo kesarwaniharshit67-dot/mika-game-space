@@ -162,28 +162,54 @@ private fun MikaBubbleContent(
 
     var expanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(heardPair) {
-        val text = heardPair?.first ?: return@LaunchedEffect
-        MikaListenActivity.consumeTranscript()
-        val now = android.os.SystemClock.elapsedRealtime()
-        val brain = com.mika.gamespace.ultron.MikaRuntime.getBrain(context)
-        val reply = brain.handle(text, now)
-        if (reply.say != null) {
-            mem.setLastReply(reply.say)
-            com.mika.gamespace.ultron.MikaRuntime.flushPendingIfOrchestratorIdle(context)
-        }
-    }
-
-    val runQuick: (String) -> Unit = { cmd ->
+    val dispatchBubblePrompt: (String) -> Unit = { rawText ->
         scope.launch {
             val now = android.os.SystemClock.elapsedRealtime()
             val brain = com.mika.gamespace.ultron.MikaRuntime.getBrain(context)
-            val reply = brain.handle(cmd, now)
-            if (reply.say != null) {
-                mem.setLastReply(reply.say)
+            val reply = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                brain.handle(rawText, now)
+            }
+            if (reply.handled) {
+                if (reply.say != null) {
+                    mem.setLastReply(reply.say)
+                    com.mika.gamespace.ultron.MikaRuntime.flushPendingIfOrchestratorIdle(context)
+                }
+                com.mika.gamespace.ultron.MikaRuntime.persistBrainState(context)
+                return@launch
+            }
+            val activePkg = activeGame ?: repo.state.value.selectedGamePackage
+            val modeTitle = repo.effectiveModeFor(activePkg).title
+            val aiResult = MikaAiClient.ask(
+                context = context,
+                userMessage = rawText,
+                mikaState = mem.state.value,
+                stats = stats,
+                activeModeTitle = modeTitle
+            )
+            if (aiResult.isError) {
+                if (aiResult.httpCode > 0) {
+                    brain.core.reportAiFailure(aiResult.httpCode, android.os.SystemClock.elapsedRealtime())
+                }
+            } else if (aiResult.text.isNotBlank()) {
+                mem.setLastReply(aiResult.text)
+                brain.core.offer(
+                    com.mika.gamespace.ultron.UltronEngine.Event.CUSTOM,
+                    android.os.SystemClock.elapsedRealtime(),
+                    aiResult.text
+                )
                 com.mika.gamespace.ultron.MikaRuntime.flushPendingIfOrchestratorIdle(context)
             }
         }
+    }
+
+    LaunchedEffect(heardPair) {
+        val text = heardPair?.first ?: return@LaunchedEffect
+        MikaListenActivity.consumeTranscript()
+        dispatchBubblePrompt(text)
+    }
+
+    val runQuick: (String) -> Unit = { cmd ->
+        dispatchBubblePrompt(cmd)
     }
 
     if (!expanded) {

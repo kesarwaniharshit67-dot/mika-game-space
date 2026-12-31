@@ -9,15 +9,19 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.2.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.2.0-public.apk](https://drive.google.com/file/d/1gcNExZn7m-_VIxZncjZpoWi70JF0j2dz/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.2.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.2.0)
-- **APK SHA-256:** `7d9d807087498b00acfdb68d958b3648ebb37470ed5e14e1eb186dd1a3cd5a7b`
+- **Signed APK (`v3.2.1`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.2.1-public.apk](https://drive.google.com/file/d/1IID82Qi8oJBclcKX88RfsjTK7aaVwwDw/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.2.1`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.2.1)
+- **APK SHA-256:** `b80297fe7818aaf6c01727aa48fdbb7daa2c96f16605c349453e3276cb8d41d9`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Unified `MikaBrain` Wiring (`v3.2.1`):**
+  - `MikaAutoOptimizer` is registered directly as `AutoOptimizerModule` inside `MikaBrain` — handles SoC/device/fallback queries, announces each new runtime fallback once, and records SoC/tier/RAM/fallbacks in `EliteUltron` memory.
+  - `EliteUltron.supervise(...)` also runs when the floating side bar is idle (`MikaRuntime.flushPendingIfOrchestratorIdle`).
+  - Floating bubble voice/quick prompts fall back silently to `MikaAiClient.ask(...)` off the main thread when `brain.handle()` does not handle a query.
 - **Mika AI SoC & Device Auto-Optimizer (`v3.2.0`):**
   - Detects SoC family (Snapdragon, Dimensity, Helio, Exynos, Tensor, Unisoc, Kirin, x86, ARM), CPU cores, ABI, RAM tier (`Ultra-Low` / `Entry` / `Mid-Range` / `High-End`), max display Hz, OpenGL ES, WebView, TTS, SpeechRecognizer, blur, thermal APIs, and call role availability.
   - **Zero features removed:** when a feature is unavailable or fails at runtime (e.g., picky H.264 encoder, OOM/linkage error in OCR, missing WebView/TTS/mic), Mika records the fallback and automatically tunes safe app settings (3D FPS 30/60/90, OCR size/interval, recording res/FPS/bitrate, heat alert defaults, translucent UI fallback).
@@ -122,7 +126,7 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — OCR/watcher tests)
+- Unit tests (`gradle testDebugUnitTest` — 7/7 passing: `DeviceAutoOptimizerTest` & `Phase4WatcherTest`)
 - Android Lint (`gradle lintDebug`)
 - R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
 - JavaScript syntax check (`node --check`) on Mika viewer scripts
