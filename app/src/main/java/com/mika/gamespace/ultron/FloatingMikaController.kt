@@ -62,9 +62,9 @@ class FloatingMikaController(
     }
 
     enum class OverlaySize(val widthDp: Int, val heightDp: Int) {
-        SMALL(92, 154),
-        MEDIUM(114, 190),
-        LARGE(138, 228)
+        SMALL(96, 160),
+        MEDIUM(118, 196),
+        LARGE(144, 240)
     }
 
     @Immutable
@@ -393,11 +393,18 @@ class FloatingMikaController(
             badgeView = pill
             webViewReady = false
 
+            val maxDpr = when (com.mika.gamespace.data.DeviceCapabilities.get(appContext).tier) {
+                com.mika.gamespace.data.DeviceTier.ULTRA_LOW -> "1.75"
+                com.mika.gamespace.data.DeviceTier.HIGH -> "2.5"
+                else -> "2.25"
+            }
             val url = Uri.parse(VIEWER_ASSET_URL).buildUpon()
                 .appendQueryParameter("float3d", "1")
                 .appendQueryParameter("fps", fps.toString())
                 .appendQueryParameter("outfit", currentOutfitIndex.toString())
                 .appendQueryParameter("look", currentLookIndex.toString())
+                .appendQueryParameter("aa", "1")
+                .appendQueryParameter("maxDpr", maxDpr)
                 .build()
                 .toString()
             webView.loadUrl(url)
@@ -608,7 +615,8 @@ class FloatingMikaController(
 
     private fun buildAvatarWindowFlags(locked: Boolean): Int {
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         if (locked) {
             flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         }

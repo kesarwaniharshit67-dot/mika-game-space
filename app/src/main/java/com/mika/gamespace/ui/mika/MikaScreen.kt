@@ -1770,10 +1770,16 @@ private fun createMikaWebView(
                 }
             }
 
+            val maxDpr = when (com.mika.gamespace.data.DeviceCapabilities.get(appCtx).tier) {
+                com.mika.gamespace.data.DeviceTier.ULTRA_LOW -> "2.0"
+                else -> "2.5"
+            }
             val studioUrl = android.net.Uri.parse(MIKA_STUDIO_BASE_URL).buildUpon()
                 .appendQueryParameter("studio", "1")
                 .appendQueryParameter("fps", initialFps.toString())
                 .appendQueryParameter("outfit", initialOutfit.toString())
+                .appendQueryParameter("aa", "1")
+                .appendQueryParameter("maxDpr", maxDpr)
                 .build()
                 .toString()
             loadUrl(studioUrl)

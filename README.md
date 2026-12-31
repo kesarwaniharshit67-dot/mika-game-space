@@ -9,15 +9,18 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.2.1`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.2.1-public.apk](https://drive.google.com/file/d/1IID82Qi8oJBclcKX88RfsjTK7aaVwwDw/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.2.1`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.2.1)
-- **APK SHA-256:** `b80297fe7818aaf6c01727aa48fdbb7daa2c96f16605c349453e3276cb8d41d9`
+- **Signed APK (`v3.2.2`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.2.2-public.apk](https://drive.google.com/file/d/1NEuIq8mshdyUcZuiGXKvmMS_4sWtDiWN/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.2.2`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.2.2)
+- **APK SHA-256:** `2573289713053a9aa9f5856c08bcc63928436692f740db08d4a14ba8ea6bff68`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Crisp 3D Mika Graphics Fix (`v3.2.2`):**
+  - Enabled MSAA antialiasing and device-tier adaptive DPR (`1.75`–`2.5` capped pixel ratio + `FLAG_HARDWARE_ACCELERATED`) in floating 3D overlay and Studio — eliminates blocky pixelation.
+  - Balanced 3-point anime lighting (`HemisphereLight` + warm key + cyan rim light), texture anisotropy/mipmap filtering, cached greyscale texture tinting (`Mika lavender` gradient hair & shaded navy shorts), tighter framing (no clipped shoes), and `VRM 0.x` arm polarity fix.
 - **Unified `MikaBrain` Wiring (`v3.2.1`):**
   - `MikaAutoOptimizer` is registered directly as `AutoOptimizerModule` inside `MikaBrain` — handles SoC/device/fallback queries, announces each new runtime fallback once, and records SoC/tier/RAM/fallbacks in `EliteUltron` memory.
   - `EliteUltron.supervise(...)` also runs when the floating side bar is idle (`MikaRuntime.flushPendingIfOrchestratorIdle`).

@@ -25,6 +25,7 @@
     width: 100% !important;
     height: 100% !important;
     background: transparent !important;
+    image-rendering: auto;
   }
   #loading-dot {
     position: fixed;
@@ -89,6 +90,9 @@ const IS_STUDIO = params.get('studio') === '1' && !IS_FLOAT;
 const INITIAL_FPS = Math.max(0, Math.min(90, Number(params.get('fps')) || (IS_FLOAT ? 20 : 60)));
 const INITIAL_OUTFIT = Math.max(0, Number(params.get('outfit')) || 0);
 const INITIAL_LOOK = Math.max(0, Number(params.get('look')) || 0);
+const AA_PARAM = params.get('aa');
+const AA_ENABLED = AA_PARAM === null ? true : AA_PARAM !== '0';
+const MAX_DPR = Math.max(1.25, Math.min(3.0, Number(params.get('maxDpr')) || (IS_FLOAT ? 2.25 : 2.5)));
 
 const stage = document.getElementById('stage');
 const loadingDot = document.getElementById('loading-dot');
@@ -109,28 +113,35 @@ let CFG = {
 };
 
 // =========================================================================
-// 1. MALI-G57 MC2 LIGHTWEIGHT WEBGL RENDERER (ZERO SHADOWS, PIXEL RATIO 1)
+// 1. CRISP, GPU-SAFE WEBGL RENDERER (MSAA + ADAPTIVE DPR + ANIME 3-PT LIGHT)
 // =========================================================================
 
 const scene = new THREE.Scene();
-// Tight vertical FOV for crisp body-only framing (zero wasted empty padding)
-const camera = new THREE.PerspectiveCamera(IS_FLOAT ? 26 : 30, 1, 0.1, 25);
+// Tight vertical FOV for crisp body-only framing (minimal empty padding)
+const camera = new THREE.PerspectiveCamera(IS_FLOAT ? 25 : 29, 1, 0.1, 25);
 
 let renderer = null;
+let maxAnisotropy = 1;
 try {
   renderer = new THREE.WebGLRenderer({
-    antialias: IS_STUDIO,           // Antialias OFF in floating game overlay (4x GPU savings)
+    antialias: AA_ENABLED,          // MSAA ON in both float3d & studio for smooth silhouettes
     alpha: true,
     powerPreference: IS_FLOAT ? 'low-power' : 'default',
     depth: true,
     stencil: false,
-    preserveDrawingBuffer: false
+    preserveDrawingBuffer: false,
+    premultipliedAlpha: true
   });
-  // Force pixelRatio=1 in float3d mode; cap at 1.5 even in Studio
-  renderer.setPixelRatio(IS_FLOAT ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  // Crisp supersampled resolution even on compact floating overlay windows
+  // (e.g. 118x196 dp @ 2x DPR = ~236x392 px — tiny GPU cost, razor-sharp edges)
+  const rawDpr = window.devicePixelRatio || 1;
+  const targetDpr = Math.min(Math.max(rawDpr, 1.5), MAX_DPR);
+  renderer.setPixelRatio(targetDpr);
   renderer.shadowMap.enabled = false; // Zero dynamic shadow pass cost
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping; // Preserves true VRM MToon anime colors
   renderer.setClearColor(0x000000, 0);
+  maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
   stage.appendChild(renderer.domElement);
 } catch (err) {
   loadingDot.textContent = '3D unavailable';
@@ -139,17 +150,20 @@ try {
   }
 }
 
-// Clean 2-light setup (cheaper than 3 lights, great anime visibility over bright games)
-scene.add(new THREE.AmbientLight(0xffffff, 1.35));
-const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
-keyLight.position.set(1.0, 2.2, 3.0);
+// Balanced 3-point anime lighting: luminous skin & crisp white shirt with rim separation
+scene.add(new THREE.HemisphereLight(0xfffaf6, 0x7b88a8, 0.95));
+const keyLight = new THREE.DirectionalLight(0xfff7ee, 1.38);
+keyLight.position.set(1.1, 2.1, 3.0);
 scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x6fe6ff, 0.95);
+rimLight.position.set(-2.0, 2.0, -2.0);
+scene.add(rimLight);
 
 // Subtle ground disc ONLY in Studio (hidden in floating game overlay)
 let studioDisc = null;
 if (IS_STUDIO) {
   studioDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 24),
+    new THREE.CircleGeometry(0.42, 32),
     new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.14 })
   );
   studioDisc.rotation.x = -Math.PI / 2;
@@ -164,6 +178,7 @@ scene.add(avatarRoot);
 // =========================================================================
 
 let vrm = null;
+let isVrm0 = false;
 let avatarHeight = 1.55;
 let avatarCenterY = 0.80;
 let userYaw = 0;
@@ -172,6 +187,8 @@ function resizeRenderer() {
   if (!renderer) return;
   const w = Math.max(1, stage.clientWidth || window.innerWidth);
   const h = Math.max(1, stage.clientHeight || window.innerHeight);
+  const rawDpr = window.devicePixelRatio || 1;
+  renderer.setPixelRatio(Math.min(Math.max(rawDpr, 1.5), MAX_DPR));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
@@ -179,12 +196,12 @@ function resizeRenderer() {
 }
 
 function frameAvatarTightly() {
-  // Fit entire body tightly inside the WebView box so touch hitbox == body
+  // Fit entire body tightly inside the WebView box without clipping shoes
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
-  const marginFactor = IS_FLOAT ? 1.08 : 1.24;
+  const marginFactor = IS_FLOAT ? 1.13 : 1.24;
   const distByHeight = (avatarHeight * marginFactor) / (2 * Math.tan(fovRad / 2));
   const dist = Math.max(2.1, Math.min(5.2, distByHeight));
-  camera.position.set(0, avatarCenterY + (IS_FLOAT ? 0.03 : 0.06), dist);
+  camera.position.set(0, avatarCenterY, dist);
   camera.lookAt(0, avatarCenterY, 0);
 }
 
@@ -274,6 +291,7 @@ function loadOutfit(indexOrFile) {
 
       disposeCurrentVrm();
       vrm = loadedVrm;
+      isVrm0 = Boolean(vrm.meta && String(vrm.meta.metaVersion) === '0');
       currentOutfitIdx = idx;
 
       try { VRMUtils.rotateVRM0(vrm); } catch (_) {}
@@ -283,6 +301,18 @@ function loadOutfit(indexOrFile) {
         obj.frustumCulled = false;
         obj.castShadow = false;
         obj.receiveShadow = false;
+        const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+        for (const m of mats) {
+          for (const key of ['map', 'shadeMultiplyTexture', 'normalMap', 'emissiveMap', 'matcapTexture']) {
+            const tex = m && m[key];
+            if (tex && tex.isTexture) {
+              if (maxAnisotropy > 1) tex.anisotropy = maxAnisotropy;
+              tex.magFilter = THREE.LinearFilter;
+              if (tex.generateMipmaps) tex.minFilter = THREE.LinearMipmapLinearFilter;
+              tex.needsUpdate = true;
+            }
+          }
+        }
       });
 
       avatarRoot.add(vrm.scene);
@@ -299,10 +329,9 @@ function loadOutfit(indexOrFile) {
       }
       frameAvatarTightly();
 
-      // Lighter spring bone drag on low-power Mali GPU
+      // Lighter spring bone drag on low-power GPUs
       springJoints = [...(vrm.springBoneManager?.joints || [])];
       if (IS_FLOAT && springJoints.length > 16) {
-        // Keep physics responsive without choking 2-core CPU/GPU
         springJoints = springJoints.slice(0, 16);
       }
       for (const j of springJoints) {
@@ -345,11 +374,63 @@ function loadOutfit(indexOrFile) {
   );
 }
 
+// Greyscale-normalize texture once per look so hair gradients stay vibrant & dark shorts keep fold detail
+function buildTintedTexture(tex, gradientStops) {
+  const img = tex && tex.image;
+  if (!img || !img.width || !img.height) return tex;
+  const maxDim = 1024;
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const p = imgData.data;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] > 128) {
+      sum += 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+      n++;
+    }
+  }
+  const gain = Math.min(9, 210 / Math.max(8, sum / (n || 1)));
+  for (let i = 0; i < p.length; i += 4) {
+    const v = Math.min(255, (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) * gain);
+    p[i] = v;
+    p[i + 1] = v;
+    p[i + 2] = v;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  if (gradientStops && gradientStops.length >= 2) {
+    ctx.globalCompositeOperation = 'multiply';
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.35, gradientStops[0]);
+    g.addColorStop(1, gradientStops[1]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(img, 0, 0, w, h);
+  }
+  const out = tex.clone();
+  out.source = new THREE.Source(c);
+  if (maxAnisotropy > 1) out.anisotropy = maxAnisotropy;
+  out.magFilter = THREE.LinearFilter;
+  out.minFilter = THREE.LinearMipmapLinearFilter;
+  out.generateMipmaps = true;
+  out.needsUpdate = true;
+  return out;
+}
+
 function applyCasualLook(lookIndex) {
   if (!vrm || !CFG.looks || !CFG.looks.length) return;
   const idx = ((lookIndex % CFG.looks.length) + CFG.looks.length) % CFG.looks.length;
   currentLookIdx = idx;
   const look = CFG.looks[idx];
+  const texCache = new Map();
   const mats = [];
   vrm.scene.traverse((o) => {
     if (o.material) mats.push(...(Array.isArray(o.material) ? o.material : [o.material]));
@@ -359,18 +440,36 @@ function applyCasualLook(lookIndex) {
       : /Tops/i.test(m.name) ? 'top'
       : /Bottoms/i.test(m.name) ? 'bot'
       : /Shoes/i.test(m.name) ? 'shoe' : null;
-    if (!part) continue;
+    if (!part || !m.map) continue;
     const orig = m.userData._orig || (m.userData._orig = {
-      color: m.color ? m.color.clone() : null
+      map: m.map,
+      shadeTex: m.shadeMultiplyTexture || null,
+      color: m.color ? m.color.clone() : null,
+      shade: m.shadeColorFactor ? m.shadeColorFactor.clone() : null
     });
     if (!look.hair) {
+      m.map = orig.map;
+      if ('shadeMultiplyTexture' in m) m.shadeMultiplyTexture = orig.shadeTex;
       if (orig.color && m.color) m.color.copy(orig.color);
-    } else if (m.color) {
-      const hex = part === 'hair' ? look.hair[0]
+      if (orig.shade && m.shadeColorFactor) m.shadeColorFactor.copy(orig.shade);
+    } else {
+      const key = orig.map.uuid + ':' + part + ':' + idx;
+      if (!texCache.has(key)) {
+        try {
+          texCache.set(key, buildTintedTexture(orig.map, part === 'hair' ? look.hair : null));
+        } catch (_) {
+          texCache.set(key, orig.map);
+        }
+      }
+      const tinted = texCache.get(key);
+      m.map = tinted;
+      if ('shadeMultiplyTexture' in m && orig.shadeTex) m.shadeMultiplyTexture = tinted;
+      const hex = part === 'hair' ? '#ffffff'
         : part === 'top' ? look.top
         : part === 'bot' ? look.bottom
         : look.shoes;
-      if (hex) m.color.set(hex);
+      if (hex && m.color) m.color.set(hex);
+      if (hex && m.shadeColorFactor) m.shadeColorFactor.set(hex).multiplyScalar(0.68);
     }
     m.needsUpdate = true;
   }
@@ -430,13 +529,14 @@ function updatePoseAndExpressions(tSec, dtSec, nowMs) {
   const headNod = Math.sin(tSec * 1.1) * 0.028;
   const headTurn = Math.sin(tSec * 0.55) * 0.075;
 
-  // Natural relaxed arms down close to sides with gentle elbow bend
-  setBoneRot('leftShoulder', 0, 0, -0.06);
-  setBoneRot('rightShoulder', 0, 0, 0.06);
-  setBoneRot('leftUpperArm', 0.06, 0.08, -1.24 - breath * 0.6);
-  setBoneRot('rightUpperArm', 0.06, -0.08, 1.24 + breath * 0.6);
-  setBoneRot('leftLowerArm', -0.22, -0.18, -0.08);
-  setBoneRot('rightLowerArm', -0.22, 0.18, 0.08);
+  // Natural relaxed arms down close to sides (handle VRM 0.x vs VRM 1.0 Z-axis polarity)
+  const aS = isVrm0 ? -1 : 1;
+  setBoneRot('leftShoulder', 0, 0, aS * -0.04);
+  setBoneRot('rightShoulder', 0, 0, aS * 0.04);
+  setBoneRot('leftUpperArm', 0.02, aS * 0.06, aS * (-1.38 - breath * 0.6));
+  setBoneRot('rightUpperArm', 0.02, aS * -0.06, aS * (1.38 + breath * 0.6));
+  setBoneRot('leftLowerArm', -0.16, aS * -0.20, aS * -0.06);
+  setBoneRot('rightLowerArm', -0.16, aS * 0.20, aS * 0.06);
 
   setBoneRot('spine', breath * 0.5, Math.sin(tSec * 0.6) * 0.02, hipSway);
   setBoneRot('chest', breath * 0.7, 0, 0);
@@ -461,30 +561,30 @@ function updatePoseAndExpressions(tSec, dtSec, nowMs) {
       const n = activeAction.name;
       if (n === 'wave') {
         const w = Math.sin(el * 9.5);
-        setBoneRot('rightUpperArm', -0.15 * env, 0, 1.24 + (-0.25 - 1.24) * env);
-        setBoneRot('rightLowerArm', -0.12, 0, (1.45 + w * 0.45) * env);
+        setBoneRot('rightUpperArm', -0.15 * env, 0, aS * (1.38 + (-0.25 - 1.38) * env));
+        setBoneRot('rightLowerArm', -0.12, 0, aS * (1.45 + w * 0.45) * env);
         setBoneRot('head', 0.04, -0.08 * env, -0.10 * env);
         overrideFace = 'happy';
       } else if (n === 'cheer') {
         const bounce = Math.abs(Math.sin(el * 7.5));
         offsetY = bounce * 0.06 * env;
-        setBoneRot('leftUpperArm', -0.25 * env, 0, -1.24 + (0.45 + 1.24) * env);
-        setBoneRot('rightUpperArm', -0.25 * env, 0, 1.24 + (-0.45 - 1.24) * env);
-        setBoneRot('leftLowerArm', -0.35 * env, 0, -0.35 * env);
-        setBoneRot('rightLowerArm', -0.35 * env, 0, 0.35 * env);
+        setBoneRot('leftUpperArm', -0.25 * env, 0, aS * (-1.38 + (0.45 + 1.38) * env));
+        setBoneRot('rightUpperArm', -0.25 * env, 0, aS * (1.38 + (-0.45 - 1.38) * env));
+        setBoneRot('leftLowerArm', -0.35 * env, 0, aS * -0.35 * env);
+        setBoneRot('rightLowerArm', -0.35 * env, 0, aS * 0.35 * env);
         overrideFace = 'happy';
       } else if (n === 'jump') {
         const j = Math.sin(Math.PI * p);
         offsetY = j * 0.24;
-        setBoneRot('leftUpperArm', 0, 0, -1.24 + j * 1.9);
-        setBoneRot('rightUpperArm', 0, 0, 1.24 - j * 1.9);
+        setBoneRot('leftUpperArm', 0, 0, aS * (-1.38 + j * 2.0));
+        setBoneRot('rightUpperArm', 0, 0, aS * (1.38 - j * 2.0));
         overrideFace = 'surprised';
       } else if (n === 'dance') {
         const b = Math.sin(el * 6.0);
         offsetX = b * 0.08 * env;
         offsetY = Math.abs(Math.sin(el * 12.0)) * 0.04 * env;
-        setBoneRot('leftUpperArm', -0.25 * env, 0, (-0.5 + b * 0.7) * env);
-        setBoneRot('rightUpperArm', -0.25 * env, 0, (0.5 + b * 0.7) * env);
+        setBoneRot('leftUpperArm', -0.25 * env, 0, aS * (-0.5 + b * 0.7) * env);
+        setBoneRot('rightUpperArm', -0.25 * env, 0, aS * (0.5 + b * 0.7) * env);
         setBoneRot('spine', 0, b * 0.22 * env, b * 0.12 * env);
         setBoneRot('head', 0, 0, -b * 0.14 * env);
         overrideFace = 'happy';
@@ -496,12 +596,12 @@ function updatePoseAndExpressions(tSec, dtSec, nowMs) {
       } else if (n === 'warn') {
         const shake = Math.sin(el * 14.0) * 0.16 * env;
         setBoneRot('head', 0.05, shake, 0);
-        setBoneRot('rightUpperArm', -0.35 * env, 0, 0.85 * env);
-        setBoneRot('rightLowerArm', -0.95 * env, 0, 0.35 * env);
+        setBoneRot('rightUpperArm', -0.35 * env, 0, aS * 0.85 * env);
+        setBoneRot('rightLowerArm', -0.95 * env, 0, aS * 0.35 * env);
         overrideFace = 'surprised';
       } else if (n === 'stretch') {
-        setBoneRot('leftUpperArm', 0, 0, -1.24 + (1.35 + 1.24) * env);
-        setBoneRot('rightUpperArm', 0, 0, 1.24 + (-1.35 - 1.24) * env);
+        setBoneRot('leftUpperArm', 0, 0, aS * (-1.38 + (1.35 + 1.38) * env));
+        setBoneRot('rightUpperArm', 0, 0, aS * (1.38 + (-1.35 - 1.38) * env));
         setBoneRot('spine', -0.10 * env, 0, Math.sin(el * 2.5) * 0.10 * env);
         overrideFace = 'relaxed';
       } else if (n === 'spin') {
