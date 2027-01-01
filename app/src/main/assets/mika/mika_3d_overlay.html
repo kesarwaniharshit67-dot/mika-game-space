@@ -87,12 +87,12 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 const params = new URLSearchParams(location.search);
 const IS_FLOAT = params.get('float3d') === '1' || params.get('embed') === '1';
 const IS_STUDIO = params.get('studio') === '1' && !IS_FLOAT;
-const INITIAL_FPS = Math.max(0, Math.min(90, Number(params.get('fps')) || (IS_FLOAT ? 20 : 60)));
+const INITIAL_FPS = Math.max(0, Math.min(144, Number(params.get('fps')) || (IS_FLOAT ? 20 : 60)));
 const INITIAL_OUTFIT = Math.max(0, Number(params.get('outfit')) || 0);
 const INITIAL_LOOK = Math.max(0, Number(params.get('look')) || 0);
 const AA_PARAM = params.get('aa');
 const AA_ENABLED = AA_PARAM === null ? true : AA_PARAM !== '0';
-const MAX_DPR = Math.max(1.25, Math.min(3.0, Number(params.get('maxDpr')) || (IS_FLOAT ? 2.25 : 2.5)));
+const MAX_DPR = Math.max(1.25, Math.min(3.0, Number(params.get('maxDpr')) || (IS_FLOAT ? 2.0 : 2.25)));
 
 const stage = document.getElementById('stage');
 const loadingDot = document.getElementById('loading-dot');
@@ -135,7 +135,7 @@ try {
   // Crisp supersampled resolution even on compact floating overlay windows
   // (e.g. 118x196 dp @ 2x DPR = ~236x392 px — tiny GPU cost, razor-sharp edges)
   const rawDpr = window.devicePixelRatio || 1;
-  const targetDpr = Math.min(Math.max(rawDpr, 1.5), MAX_DPR);
+  const targetDpr = Math.min(Math.max(rawDpr, 1.25), MAX_DPR);
   renderer.setPixelRatio(targetDpr);
   renderer.shadowMap.enabled = false; // Zero dynamic shadow pass cost
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -188,7 +188,7 @@ function resizeRenderer() {
   const w = Math.max(1, stage.clientWidth || window.innerWidth);
   const h = Math.max(1, stage.clientHeight || window.innerHeight);
   const rawDpr = window.devicePixelRatio || 1;
-  renderer.setPixelRatio(Math.min(Math.max(rawDpr, 1.5), MAX_DPR));
+  renderer.setPixelRatio(Math.min(Math.max(rawDpr, 1.25), MAX_DPR));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
@@ -749,7 +749,7 @@ document.addEventListener('visibilitychange', onVisibilityChange);
 // =========================================================================
 
 window.__mikaSetFps = (fps) => {
-  const n = Math.max(0, Math.min(90, Number(fps) || 0));
+  const n = Math.max(0, Math.min(144, Number(fps) || 0));
   targetFps = n;
   paused = (n === 0);
   if (paused) {

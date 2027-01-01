@@ -45,6 +45,15 @@ object SystemControlHelper {
      * Immediately sets Mika Game Space's own Activity window preferred refresh rate (no permission needed).
      */
     fun applyWindowRefreshRate(activity: Activity, choice: RefreshRateChoice): Boolean {
+        val targetHz = if (choice == RefreshRateChoice.HIGH) {
+            DeviceCapabilities.get(activity).maxDisplayHz ?: 120
+        } else {
+            60
+        }
+        return applyWindowRefreshRateHz(activity, targetHz, preferMax = choice == RefreshRateChoice.HIGH)
+    }
+
+    fun applyWindowRefreshRateHz(activity: Activity, targetHz: Int, preferMax: Boolean = false): Boolean {
         return runCatching {
             val win = activity.window ?: return false
             val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -55,15 +64,18 @@ object SystemControlHelper {
             } ?: return false
 
             val modes: Array<Display.Mode> = display.supportedModes ?: return false
-            val curW = display.mode.physicalWidth
-            val curH = display.mode.physicalHeight
-            val matching = modes.filter { it.physicalWidth == curW && it.physicalHeight == curH }
-                .ifEmpty { modes.toList() }
+            val curW = display.mode?.physicalWidth ?: 0
+            val curH = display.mode?.physicalHeight ?: 0
+            val matching = if (curW > 0 && curH > 0) {
+                modes.filter { it.physicalWidth == curW && it.physicalHeight == curH }.ifEmpty { modes.toList() }
+            } else {
+                modes.toList()
+            }
 
-            val chosen = if (choice == RefreshRateChoice.HIGH) {
+            val chosen = if (preferMax) {
                 matching.maxByOrNull { it.refreshRate }
             } else {
-                matching.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+                matching.minByOrNull { kotlin.math.abs(it.refreshRate - targetHz.toFloat()) }
             } ?: return false
 
             val lp = win.attributes

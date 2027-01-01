@@ -152,6 +152,7 @@ fun MikaScreen(
     var showCommentaryConsent by remember { mutableStateOf(false) }
     var showBannerWordsDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
+    var showFpsInfoDialog by remember { mutableStateOf(false) }
     val pendingConfirm by com.mika.gamespace.mika.MikaCommandRegistry.pendingConfirmation.collectAsState()
 
     val isLowEndDevice = remember(context) {
@@ -177,6 +178,9 @@ fun MikaScreen(
     LaunchedEffect(mikaState.studioFps, webViewRef) {
         val target = mikaState.studioFps
         com.mika.gamespace.ultron.MikaRuntime.orchestrator?.userStudioFps = target
+        (context as? android.app.Activity)?.let { act ->
+            com.mika.gamespace.profile.SystemControlHelper.applyWindowRefreshRateHz(act, target)
+        }
         webViewRef?.post {
             webViewRef?.evaluateJavascript(
                 "window.__mikaSetFps && window.__mikaSetFps($target);",
@@ -352,6 +356,10 @@ fun MikaScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             com.mika.gamespace.ultron.MikaRuntime.orchestrator?.inMikaStudio = false
+            (context as? android.app.Activity)?.let { act ->
+                val savedChoice = com.mika.gamespace.data.GameSpaceRepository.get(context).state.value.refreshRateChoice
+                com.mika.gamespace.profile.SystemControlHelper.applyWindowRefreshRate(act, savedChoice)
+            }
             val wv = webViewRef
             webViewRef = null
             if (wv != null) {
@@ -536,32 +544,33 @@ fun MikaScreen(
                 }
             }
 
-            // Studio FPS selector (60 / 90 FPS) + live measured FPS pill (in-game stays capped <= 20 FPS)
+            // Studio FPS selector (dynamic 30/60/90/120/144 based on real display Hz) + clear Target vs Live FPS pill
             if (allow3d && webViewError == null) {
+                val devInfo = remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
+                val fpsChoices = remember(devInfo.maxDisplayHz) {
+                    com.mika.gamespace.data.DeviceCapabilities.studioFpsOptions(devInfo.maxDisplayHz)
+                }
+                val isCappedOrLimited = studioMeasuredFps > 0 && studioMeasuredFps < (mikaState.studioFps * 0.78f)
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = 12.dp),
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xD80D1219))
+                            .background(Color(0xDC0D1219))
                             .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                            .padding(horizontal = 5.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        val maxHz = remember(context) {
-                            com.mika.gamespace.data.DeviceCapabilities.get(context).maxDisplayHz ?: 90
-                        }
-                        val fpsChoices = if (maxHz >= 90) listOf(30, 60, 90) else listOf(30, 60)
                         fpsChoices.forEach { target ->
                             val sel = mikaState.studioFps == target
                             Text(
-                                text = "${target}",
+                                text = "$target",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
@@ -571,19 +580,44 @@ fun MikaScreen(
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (sel) LocalThemePalette.current.secondary else Color.Transparent)
                                     .clickable { mem.setStudioFps(target) }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                         }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xD80D1219))
+                            .border(
+                                1.dp,
+                                (if (isCappedOrLimited) MikaColors.ArcHeatLow else LocalThemePalette.current.primary).copy(alpha = 0.5f),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable { showFpsInfoDialog = true }
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = if (studioMeasuredFps > 0) "${studioMeasuredFps} FPS" else "-- FPS",
+                            text = "Target ${mikaState.studioFps} • Live ${if (studioMeasuredFps > 0) "$studioMeasuredFps" else "--"} FPS",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                color = LocalThemePalette.current.primary,
+                                fontSize = 9.5.sp,
+                                color = if (isCappedOrLimited) MikaColors.ArcHeatLow else LocalThemePalette.current.primary,
                                 fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(start = 2.dp, end = 2.dp)
+                            softWrap = false
+                        )
+                        Text(
+                            text = "ⓘ",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = MikaColors.TextMuted)
+                        )
+                    }
+                    if (isCappedOrLimited) {
+                        Text(
+                            text = "OS 60Hz cap / GPU limit • tap ⓘ",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, color = MikaColors.TextMuted),
+                            modifier = Modifier.clickable { showFpsInfoDialog = true }
                         )
                     }
                     if (floatMeasuredFps > 0) {
@@ -603,7 +637,7 @@ fun MikaScreen(
                         .padding(
                             top = 10.dp,
                             start = 12.dp,
-                            end = if (allow3d && webViewError == null) 142.dp else 12.dp
+                            end = if (allow3d && webViewError == null) 168.dp else 12.dp
                         )
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xCC0D1219))
@@ -1680,6 +1714,61 @@ fun MikaScreen(
             }
         )
     }
+
+    if (showFpsInfoDialog) {
+        val dev = remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
+        val opt = remember(context) { com.mika.gamespace.data.MikaAutoOptimizer.profile(context) }
+        val brand = remember(dev) { com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(dev.manufacturer, socFamily = dev.socFamily) }
+        val modesLabel = if (dev.supportedRefreshRates.isNotEmpty()) {
+            dev.supportedRefreshRates.joinToString(" / ") { "$it Hz" }
+        } else {
+            dev.maxDisplayHz?.let { "$it Hz" } ?: "--"
+        }
+        AlertDialog(
+            onDismissRequest = { showFpsInfoDialog = false },
+            containerColor = LocalThemePalette.current.cardSolid,
+            title = {
+                Text("Mika Studio FPS (Target vs Live)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "• Display modes: $modesLabel\n" +
+                            "• Selected Target: ${mikaState.studioFps} FPS (in-game overlay hamesha ≤20 FPS capped rehta hai)\n" +
+                            "• Live WebGL: ${if (studioMeasuredFps > 0) "$studioMeasuredFps FPS" else "--"}\n" +
+                            "• Auto-tuned Max DPR: ${opt.recommendedMaxDpr}x (${dev.socLabel})",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MikaColors.TextPrimary)
+                    )
+                    Text(
+                        text = "Agar Target 90/120 par Live ~55–60 FPS dikhe, to 2 asli wajah hoti hain:\n" +
+                            "1) ${brand.skinLabel} WebView ko 60 Hz par cap kar sakta hai.\n" +
+                            "2) Entry/budget GPU (jaise Mali-G57 MC2) 3D VRM WebGL ko ~55–60 FPS tak render karta hai — 60 FPS target smooth lock aur kam heat deta hai.",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary, lineHeight = 16.sp)
+                    )
+                    Text(
+                        text = brand.refreshRateSteps,
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.secondary, lineHeight = 15.sp)
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mem.setStudioFps(60)
+                    showFpsInfoDialog = false
+                }) {
+                    Text("Use 60 FPS", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showFpsInfoDialog = false
+                    com.mika.gamespace.data.PermissionHelper.openDisplaySettings(context)
+                }) {
+                    Text("Display Settings", color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -1746,7 +1835,7 @@ internal class StudioJsBridge(
 
     @JavascriptInterface
     fun onMeasuredFps(fps: Int) {
-        val safe = fps.coerceIn(0, 120)
+        val safe = fps.coerceIn(0, 144)
         mainHandler.post { onMeasuredFps.invoke(safe) }
     }
 
@@ -1811,10 +1900,8 @@ private fun createMikaWebView(
                 }
             }
 
-            val maxDpr = when (com.mika.gamespace.data.DeviceCapabilities.get(appCtx).tier) {
-                com.mika.gamespace.data.DeviceTier.ULTRA_LOW -> "2.0"
-                else -> "2.5"
-            }
+            val optDpr = com.mika.gamespace.data.MikaAutoOptimizer.profile(appCtx).recommendedMaxDpr
+            val maxDpr = String.format(Locale.US, "%.2f", optDpr)
             val studioUrl = android.net.Uri.parse(MIKA_STUDIO_BASE_URL).buildUpon()
                 .appendQueryParameter("studio", "1")
                 .appendQueryParameter("fps", initialFps.toString())

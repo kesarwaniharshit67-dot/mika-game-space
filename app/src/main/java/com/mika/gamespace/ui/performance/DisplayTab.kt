@@ -84,18 +84,30 @@ fun DisplayTab(
                 )
             }
 
-            val maxHz = com.mika.gamespace.data.DeviceCapabilities.get(context).maxDisplayHz
+            val devInfo = androidx.compose.runtime.remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
+            val maxHz = devInfo.maxDisplayHz
+            val ratesText = if (devInfo.supportedRefreshRates.isNotEmpty()) {
+                devInfo.supportedRefreshRates.joinToString(" / ") { "$it Hz" }
+            } else {
+                maxHz?.let { "$it Hz" } ?: "--"
+            }
+            val brandGuide = androidx.compose.runtime.remember(devInfo) {
+                com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(devInfo.manufacturer, socFamily = devInfo.socFamily)
+            }
             val hasSecureWrite = com.mika.gamespace.profile.SystemControlHelper.hasWriteSecureSettings(context)
             Text(
                 text = if (hasSecureWrite) {
-                    "Direct system Hz control active (WRITE_SECURE_SETTINGS granted). " +
-                        (maxHz?.let { "Device max: $it Hz." } ?: "")
+                    "Direct system Hz control active (WRITE_SECURE_SETTINGS granted). Panel modes: $ratesText."
                 } else {
                     "Android bina special permission global Hz directly switch nahi karne deta. " +
-                        (maxHz?.let { "Device max display: $it Hz. " } ?: "") +
+                        "Panel modes: $ratesText. " +
                         "Card tap par app window turant switch hoga aur system Display Settings khulegi."
                 },
                 style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "${brandGuide.skinLabel}: ${brandGuide.refreshRateSteps}",
+                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
             )
 
             Row(

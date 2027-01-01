@@ -147,6 +147,47 @@ fun ControlsTab(
                     }
                 }
             }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                (!permissions.hasOverlay || !permissions.hasUsageStats)
+            ) {
+                val dev = androidx.compose.runtime.remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
+                val guide = androidx.compose.runtime.remember(dev) {
+                    com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(dev.manufacturer, socFamily = dev.socFamily)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(LocalThemePalette.current.shape(14))
+                        .background(Color(0x402B2214))
+                        .border(1.dp, MikaColors.ArcHeatLow.copy(alpha = 0.5f), LocalThemePalette.current.shape(14))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Toggle greyed out / \"App was denied access\"? (${guide.skinLabel})",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.ArcHeatLow, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = guide.restrictedSettingsSteps,
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary, lineHeight = 16.sp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(LocalThemePalette.current.shape(10))
+                            .background(MikaColors.ArcHeatLow.copy(alpha = 0.16f))
+                            .border(1.dp, MikaColors.ArcHeatLow.copy(alpha = 0.7f), LocalThemePalette.current.shape(10))
+                            .clickable { PermissionHelper.openAppInfoSettings(context) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Open App Info (⋮ → Allow restricted settings)",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.ArcHeatLow, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+            }
         }
 
         SettingsToggleCard(

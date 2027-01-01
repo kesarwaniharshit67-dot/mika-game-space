@@ -719,6 +719,11 @@ class SidebarOverlayService : Service() {
             } else {
                 startForeground(NOTIF_ID, notification)
             }
+        }.onFailure { err ->
+            com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                "overlay_fgs",
+                "Background service blocked (${err.javaClass.simpleName}) — open app before launching game."
+            )
         }
     }
 

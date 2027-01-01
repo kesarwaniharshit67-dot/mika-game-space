@@ -9,15 +9,22 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.5.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.5.0-public.apk](https://drive.google.com/file/d/10WHWqXFs16PS0oxSMTI5amGYAvGUJdd4/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.5.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.5.0)
-- **APK SHA-256:** `51d023952f95d9d3efe5af19c941c5a5745b00ed8e98f1a6d6b3d96f127bccc3`
+- **Signed APK (`v3.6.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.6.0-public.apk](https://drive.google.com/file/d/1gLBOaY6LXplLG-cpwLlJy98SfDvNZFSf/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.6.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.6.0)
+- **APK SHA-256:** `903f2f0a32a6824955ea1e1fc6e8ba5d7d3f10c9f69ced2aac6ea7fffc0ef302`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Multi-Brand Android 13–17 Restricted Settings Guide, Real 120/144 Hz & Studio FPS Clarity (`v3.6.0`):**
+  - **Android 13–17 Restricted Settings unlock UI (`BrandCompatibilityGuide`):** when **Display over other apps**, **Usage access**, or **DND access** is greyed out on sideloaded APKs (`"App was denied access"`), Setup, Controls, and Focus tabs now show brand-specific steps (OPPO/ColorOS, OnePlus/OxygenOS, Realme UI, Xiaomi/HyperOS, Samsung/One UI, vivo/Funtouch/OriginOS, Infinix/Tecno/itel, Huawei/Honor, Pixel/Moto/Lava/Stock) plus a direct **`Open App Info (⋮ → Allow restricted settings)`** button. Never claims to bypass Android security checks programmatically.
+  - **Removed hardcoded `90 Hz` ceiling:** `DeviceCapabilities` now reads real `supportedRefreshRates`, `MikaAutoOptimizer` preserves `120 Hz`/`144 Hz`, `UltronEngine.targetFps()`, `MikaMemoryStore`, `mika_3d_overlay.html`, and `MikaScreen` expose real display-supported FPS chips (`30 | 60 | 90 | 120 | 144`) in Studio while keeping in-game floating 3D strictly capped `≤20 FPS`.
+  - **Entry-GPU tuning even on 8 GB RAM variants:** `DeviceCapabilities.isEntryGpuSoc()` detects entry GPUs (e.g., Dimensity 6300 / `MT6835` Mali-G57 MC2, Dimensity 700 / `MT6833`, Helio G-series, Snapdragon 4 Gen / 680 / 695, Unisoc) so auto-optimizer tunes default Studio target to **60 FPS** and **1.75× max DPR** instead of targeting 90 FPS at 2.5× DPR.
+  - **Clear `Target` vs `Live` FPS pill + info dialog:** explains OS WebView 60 Hz caps (ColorOS 17, HyperOS, etc.) and GPU limits honestly, with quick `"Use 60 FPS"` and `"Display Settings"` buttons.
+  - **Studio window Hz sync + Android 15–17 FGS hardening:** `MikaScreen` applies selected Studio Hz to the Activity window and restores Display tab choice on exit; `SidebarOverlayService` records an honest runtime fallback if Android 15–17 blocks a background foreground service start.
+  - Verified with `BrandCompatibilityTest` (**21/21 unit tests**, **0 lint errors**).
 - **Core Stability, 3D Anti-Flap Fix, Full Voice Control & Creator Fix (`v3.5.0`):**
   - **Fixed 3D Mika ON/OFF blinking bug:** raised `EliteUltron` own-app PSS ceiling (`190 MB` → `310 MB`), synchronized `EliteUltron` RAM guard with `UltronEngine.notifyExternal3dPause()`, added **30s re-enable cooldown + temp/RAM hysteresis**, added transient system-overlay filter + **4s game-exit debounce** in `DeviceSensorBridge`, switched `FloatingMikaController` to `LOAD_DEFAULT` + `onRenderProcessGone` recovery + screen-bounds clamping, and moved `inMikaStudio` gating to `ON_STOP`/`ON_START`.
   - **Fixed developer attribution:** deterministic offline answer in `MikaBrain`, `MikaCommandRegistry`, `brain.js`, `config.json`, and explicit `MikaAiClient` system prompt now always credit **Harshit Kesarwani** (never phone OEM brands).
@@ -101,6 +108,8 @@ See [PRIVACY.md](PRIVACY.md) for full details.
 - **Minimum Android version:** Android 8.0 (`minSdk = 26`), `targetSdk = 34`.
 - **Android 8–9 (API 26–28):** Call Screening Role, Thermal Status, and Quick Settings Panels are unavailable — the app uses Settings fallbacks or shows clear messages instead of crashing. Direct call reject (`endCall()`) requires Android 9+. Saving/browsing screenshots uses legacy Storage permission (`maxSdkVersion="28"`).
 - **Android 10 (API 29):** Thermal Headroom prediction requires Android 11+ (shows `--`).
+- **Android 13–17 (API 33–37) sideloaded APKs:** **Display over other apps**, **Usage access**, and **DND access** may appear greyed out (`"App was denied access"`). Tap the greyed-out toggle once, then open **App Info → top-right ⋮ → Allow restricted settings** and confirm your PIN/fingerprint, then return and enable the toggle.
+- **Android 15–17 background & 16 KB page-size status:** the app keeps `targetSdk = 34` for broad compatibility and catches foreground-service start restrictions gracefully. ML Kit `text-recognition:16.0.1` is bundled for on-device OCR; full migration to `targetSdk 35+` / 16 KB native alignment verification has not yet been tested on a 16 KB kernel device.
 - **Low-RAM devices (≤4 GB or `isLowRamDevice`):** 3D Mika defaults to paused/OFF to protect game smoothness (manual toggle available).
 - **WebView missing/disabled:** Mika shows an honest fallback card; voice & text commands still work.
 
@@ -145,16 +154,16 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — 18/18 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `MikaV35CoreTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
-- Android Lint (`gradle lintDebug`)
+- Unit tests (`gradle testDebugUnitTest` — 21/21 passing: `BrandCompatibilityTest`, `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `MikaV35CoreTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
+- Android Lint (`gradle lintDebug` — 0 errors, 45 warnings)
 - R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
 - JavaScript syntax check (`node --check`) on Mika viewer scripts
 
 ### NOT Tested (Needs Real Physical Devices)
-- Cold start timing & 90 Hz smoothness on real phones
+- Cold start timing & 90/120 Hz smoothness on real phones (including Android 17 / ColorOS 17 after `v3.6.0` changes)
 - Real 30-minute gaming session (thermals, RAM, battery drain, FPS impact)
 - Portrait/landscape overlay & display cutout positioning across OEM ROMs
-- Android 8 / 9 / 10 / 11 / 12 / 13 / 14 physical device behavior (legacy storage, call screening, `endCall()`, MediaProjection landscape capture)
+- Android 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 physical device behavior (Restricted Settings unlock flow, legacy storage, call screening, `endCall()`, MediaProjection landscape capture)
 - Live cloud AI / TTS voice round-trip, SpeechRecognizer push-to-talk, and real-match OCR banner detection
 - Net Guard VPN on live Wi-Fi / 4G / 5G mobile networks and reboot restoration
 

@@ -144,13 +144,27 @@ fun FocusTab(
         )
 
         if (!permissions.hasDndAccess) {
-            Text(
-                text = "Tap to open DND access settings",
-                style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .clickable(onClick = onRequestDndAccess)
-            )
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Open DND access settings",
+                    style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold),
+                    modifier = Modifier.clickable(onClick = onRequestDndAccess)
+                )
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    Text(
+                        text = "Greyed out? Open App Info (⋮)",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.ArcHeatLow, fontWeight = FontWeight.Bold),
+                        modifier = Modifier.clickable {
+                            com.mika.gamespace.data.PermissionHelper.openAppInfoSettings(context)
+                        }
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(2.dp))

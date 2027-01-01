@@ -54,6 +54,7 @@ data class DeviceInfo(
     val sdkInt: Int,
     val totalRamMb: Long,
     val maxDisplayHz: Int?,
+    val supportedRefreshRates: List<Int> = emptyList(),
     val glEsVersion: String,
     val glEsMajor: Int,
     val isLowRamDevice: Boolean,
@@ -103,6 +104,7 @@ data class DeviceInfo(
     val supportsThermalHeadroom: Boolean get() = sdkInt >= Build.VERSION_CODES.R    // API 30+
     val supportsBlur: Boolean get() = sdkInt >= Build.VERSION_CODES.S               // API 31+
     val supportsPostNotifications: Boolean get() = sdkInt >= Build.VERSION_CODES.TIRAMISU // API 33+
+    val supportsRestrictedSettings: Boolean get() = sdkInt >= Build.VERSION_CODES.TIRAMISU // API 33+
     val supportsWebView3d: Boolean get() = hasWebViewPackage && glEsMajor >= 2
 }
 
@@ -141,7 +143,8 @@ object DeviceCapabilities {
         val glEsMajor = cfgInfo?.reqGlEsVersion?.let { it shr 16 } ?: 2
         val glEsVersion = cfgInfo?.glEsVersion?.takeIf { it.isNotBlank() } ?: "$glEsMajor.0"
 
-        val maxDisplayHz = readMaxDisplayHz(appContext)
+        val supportedRates = readSupportedRefreshRates(appContext)
+        val maxDisplayHz = supportedRates.maxOrNull() ?: readMaxDisplayHz(appContext)
         val hasWebView = runCatching { WebViewCompat.getCurrentWebViewPackage(appContext) != null }.getOrDefault(true)
         val hasTts = queryTtsAvailable(appContext)
         val hasSpeech = runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }.getOrDefault(false)
@@ -174,6 +177,7 @@ object DeviceCapabilities {
             sdkInt = Build.VERSION.SDK_INT,
             totalRamMb = totalRamMb,
             maxDisplayHz = maxDisplayHz,
+            supportedRefreshRates = supportedRates,
             glEsVersion = glEsVersion,
             glEsMajor = glEsMajor,
             isLowRamDevice = isLowRam,
@@ -238,6 +242,56 @@ object DeviceCapabilities {
             return DeviceTier.ENTRY
         }
         return DeviceTier.MID
+    }
+
+    /**
+     * Identifies budget/entry GPUs (e.g., Mali-G57 MC2 in Dimensity 6300 / MT6835, Dimensity 700 / MT6833,
+     * Helio G85-G99, Snapdragon 4 Gen 2 / 680 / 695, Unisoc) that often pair with 6–8 GB RAM yet cannot
+     * sustain 90–120 FPS WebGL VRM rendering at 2.5x DPR.
+     */
+    fun isEntryGpuSoc(socModel: String, hardware: String = "", socFamily: SocFamily = SocFamily.GENERIC_ARM): Boolean {
+        val blob = "$socModel $hardware".lowercase(Locale.ROOT)
+        if (socFamily == SocFamily.UNISOC || socFamily == SocFamily.MEDIATEK_HELIO) return true
+        return Regex(
+            """\b(mt6833|mt6835|mt6853|mt6855|mt6768|mt6769|mt6789|""" +
+                """dimensity\s*(6020|6080|6100|6300|700|7020|7025|810)|""" +
+                """helio\s*(g|p|a)\d+|""" +
+                """sm4250|sm4350|sm4450|sm6115|sm6225|sm6375|snapdragon\s*(4\s*gen|680|685|695)|""" +
+                """ums\d+|t[367]\d{2}|sc98\d{2})\b"""
+        ).containsMatchIn(blob)
+    }
+
+    /** Computes honest Studio FPS selector options based on the phone's real display max Hz. */
+    fun studioFpsOptions(maxDisplayHz: Int?): List<Int> {
+        val hz = maxDisplayHz ?: 90
+        return buildList {
+            add(30)
+            add(60)
+            if (hz >= 88) add(90)
+            if (hz >= 118) add(120)
+            if (hz >= 142) add(144)
+        }
+    }
+
+    private fun readSupportedRefreshRates(context: Context): List<Int> {
+        return runCatching {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return emptyList()
+            @Suppress("DEPRECATION")
+            val display: Display = wm.defaultDisplay ?: return emptyList()
+            val modes = display.supportedModes ?: return emptyList()
+            val curW = display.mode?.physicalWidth ?: 0
+            val curH = display.mode?.physicalHeight ?: 0
+            val matching = if (curW > 0 && curH > 0) {
+                modes.filter { it.physicalWidth == curW && it.physicalHeight == curH }.ifEmpty { modes.toList() }
+            } else {
+                modes.toList()
+            }
+            matching
+                .map { it.refreshRate.roundToInt() }
+                .filter { it in 24..500 }
+                .distinct()
+                .sorted()
+        }.getOrDefault(emptyList())
     }
 
     private fun readMaxDisplayHz(context: Context): Int? {

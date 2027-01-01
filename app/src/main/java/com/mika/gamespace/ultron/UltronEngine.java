@@ -1233,14 +1233,14 @@ public final class UltronEngine {
      * Returns 0 when in-game 3D should be completely unloaded to protect game FPS & RAM.
      */
     public static int targetFps(int userFps, float tempC, int batteryPct, boolean inGame) {
-        int clamped = Math.max(10, Math.min(90, userFps));
+        int clamped = Math.max(10, Math.min(144, userFps));
         if (inGame) {
             int cap = Math.min(clamped, 20);
             if (tempC >= 42.0f || (batteryPct >= 0 && batteryPct <= 12)) return 0;
             if (tempC >= 39.0f || (batteryPct >= 0 && batteryPct <= 22)) return Math.min(cap, 15);
             return cap;
         }
-        // Studio screen par full 60/90 FPS when device is cool
+        // Studio screen par full 60/90/120/144 FPS when device is cool
         if (tempC >= 42.0f || (batteryPct >= 0 && batteryPct <= 10)) return Math.min(clamped, 24);
         if (tempC >= 39.0f || (batteryPct >= 0 && batteryPct <= 20)) return Math.min(clamped, 30);
         return clamped;

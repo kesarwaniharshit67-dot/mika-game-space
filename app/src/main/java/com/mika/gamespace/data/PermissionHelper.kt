@@ -148,4 +148,32 @@ object PermissionHelper {
             )
         }
     }
+
+    /**
+     * Opens this app's system App Info page where Android 13–17 exposes
+     * top-right ⋮ -> "Allow restricted settings" after a greyed-out toggle is tapped once.
+     */
+    fun openAppInfoSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+    }
+
+    fun openDisplaySettings(context: Context) {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 }

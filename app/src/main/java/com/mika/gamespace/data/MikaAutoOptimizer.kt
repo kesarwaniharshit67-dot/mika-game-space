@@ -28,6 +28,8 @@ data class FeatureCheck(
 data class OptimizationProfile(
     val tier: DeviceTier,
     val recommendedStudioFps: Int,
+    val maxStudioFpsOption: Int = 90,
+    val recommendedMaxDpr: Float = 2.0f,
     val default3dEnabled: Boolean,
     val ocrMaxLongEdge: Int,
     val ocrMinIntervalMs: Long,
@@ -54,7 +56,7 @@ data class AutoOptimizeReport(
  * Mika AI Device Auto-Optimizer.
  * - Detects SoC family, RAM tier, display max Hz, and real Android API / hardware availability.
  * - Never removes any feature: when a capability is missing or fails at runtime, records a real
- *   fallback and tunes Mika's OWN settings (3D FPS, OCR size/interval, recording bitrate/res,
+ *   fallback and tunes Mika's OWN settings (3D FPS, DPR, OCR size/interval, recording bitrate/res,
  *   heat alert thresholds, voice/UI fallbacks) so every phone stays smooth & crash-free.
  * - Never claims to boost/overclock CPU/GPU speed.
  */
@@ -79,31 +81,19 @@ object MikaAutoOptimizer {
         supportsWebView3d: Boolean,
         supportsBlur: Boolean,
         manufacturer: String,
-        socFamily: SocFamily
+        socFamily: SocFamily,
+        socModel: String = "",
+        hardware: String = ""
     ): OptimizationProfile {
         val displayCap = when {
-            maxDisplayHz != null && maxDisplayHz >= 90 -> 90
-            maxDisplayHz != null && maxDisplayHz >= 60 -> 60
+            maxDisplayHz != null && maxDisplayHz >= 142 -> 144
+            maxDisplayHz != null && maxDisplayHz >= 118 -> 120
+            maxDisplayHz != null && maxDisplayHz >= 88 -> 90
             else -> 60
         }
-        val mfrLow = manufacturer.lowercase(Locale.ROOT)
-        val oemHint = when {
-            mfrLow.contains("xiaomi") || mfrLow.contains("redmi") || mfrLow.contains("poco") ->
-                "MIUI/HyperOS aggressive battery kill kar sakta hai — App battery saver > No restrictions choose karo."
-            mfrLow.contains("oppo") || mfrLow.contains("realme") || mfrLow.contains("oneplus") ->
-                "ColorOS/RealmeUI/OxygenOS mein Auto-launch aur Background activity Allow rakho."
-            mfrLow.contains("vivo") || mfrLow.contains("iqoo") ->
-                "Funtouch/OriginOS mein High background power usage allow rakho taaki side bar na ruke."
-            mfrLow.contains("samsung") ->
-                "OneUI mein Battery > Unrestricted set karo aur app ko Deep sleeping list se hatao."
-            mfrLow.contains("infinix") || mfrLow.contains("tecno") || mfrLow.contains("itel") ->
-                "HiOS/XOS Phone Master mein auto-start allow rakho taaki overlay service active rahe."
-            mfrLow.contains("huawei") || mfrLow.contains("honor") ->
-                "EMUI/MagicOS App launch > Manage manually enable karke background run ON rakho."
-            socFamily == SocFamily.MEDIATEK_DIMENSITY || socFamily == SocFamily.MEDIATEK_HELIO || socFamily == SocFamily.MEDIATEK_GENERIC ->
-                "Kuch MediaTek phones par DuraSpeed background service pause kar sakta hai — Battery Unrestricted rakho."
-            else -> null
-        }
+        val entryGpu = DeviceCapabilities.isEntryGpuSoc(socModel, hardware, socFamily)
+        val brandGuide = BrandCompatibilityGuide.forDevice(manufacturer = manufacturer, socFamily = socFamily)
+        val oemHint = "${brandGuide.skinLabel}: ${brandGuide.batteryKeepAliveSteps}"
 
         val allowDualOcr = totalRamMb <= 0L || totalRamMb >= 1900L
 
@@ -111,6 +101,8 @@ object MikaAutoOptimizer {
             DeviceTier.ULTRA_LOW -> OptimizationProfile(
                 tier = tier,
                 recommendedStudioFps = 30,
+                maxStudioFpsOption = displayCap,
+                recommendedMaxDpr = 1.5f,
                 default3dEnabled = false,
                 ocrMaxLongEdge = 640,
                 ocrMinIntervalMs = 2_400L,
@@ -126,6 +118,8 @@ object MikaAutoOptimizer {
             DeviceTier.ENTRY -> OptimizationProfile(
                 tier = tier,
                 recommendedStudioFps = 30,
+                maxStudioFpsOption = displayCap,
+                recommendedMaxDpr = 1.75f,
                 default3dEnabled = false,
                 ocrMaxLongEdge = 720,
                 ocrMinIntervalMs = 1_800L,
@@ -141,6 +135,8 @@ object MikaAutoOptimizer {
             DeviceTier.MID -> OptimizationProfile(
                 tier = tier,
                 recommendedStudioFps = if (supportsWebView3d) minOf(60, displayCap) else 30,
+                maxStudioFpsOption = displayCap,
+                recommendedMaxDpr = if (entryGpu) 1.75f else 2.0f,
                 default3dEnabled = supportsWebView3d,
                 ocrMaxLongEdge = 960,
                 ocrMinIntervalMs = 1_400L,
@@ -150,12 +146,20 @@ object MikaAutoOptimizer {
                 recordFps = 30,
                 recommendedWarnTempC = 42,
                 recommendedStrongWarnTempC = 45,
-                preferLightEffects = !supportsBlur,
+                preferLightEffects = !supportsBlur || entryGpu,
                 oemKillRiskHint = oemHint
             )
             DeviceTier.HIGH -> OptimizationProfile(
                 tier = tier,
-                recommendedStudioFps = if (supportsWebView3d) displayCap else 30,
+                // Even with 8 GB RAM, entry-GPU SoCs (e.g., Dimensity 6300 / Mali-G57 MC2) stay smoother locked at 60 FPS.
+                // Flagship GPUs default to 90 FPS (cool & silky) while still letting the user tap 120/144 in Studio.
+                recommendedStudioFps = when {
+                    !supportsWebView3d -> 30
+                    entryGpu -> minOf(60, displayCap)
+                    else -> minOf(90, displayCap)
+                },
+                maxStudioFpsOption = displayCap,
+                recommendedMaxDpr = if (entryGpu) 1.75f else 2.5f,
                 default3dEnabled = supportsWebView3d,
                 ocrMaxLongEdge = 1_280,
                 ocrMinIntervalMs = 1_200L,
@@ -165,7 +169,7 @@ object MikaAutoOptimizer {
                 recordFps = 30,
                 recommendedWarnTempC = 43,
                 recommendedStrongWarnTempC = 46,
-                preferLightEffects = false,
+                preferLightEffects = entryGpu,
                 oemKillRiskHint = oemHint
             )
         }
@@ -181,7 +185,9 @@ object MikaAutoOptimizer {
             supportsWebView3d = info.supportsWebView3d,
             supportsBlur = info.isCrossWindowBlurAvailable,
             manufacturer = info.manufacturer,
-            socFamily = info.socFamily
+            socFamily = info.socFamily,
+            socModel = info.socModel,
+            hardware = info.hardware
         ).also { cachedProfile = it }
     }
 

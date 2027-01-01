@@ -150,7 +150,9 @@ class MikaMemoryStore private constructor(private val appContext: Context) {
     fun setPreferCloudVoice(prefer: Boolean) = update { it.copy(preferCloudVoice = prefer) }
     fun setStudioFps(fps: Int) = update {
         val norm = when {
-            fps >= 90 -> 90
+            fps >= 142 -> 144
+            fps >= 118 -> 120
+            fps >= 88 -> 90
             fps <= 30 -> 30
             else -> 60
         }
@@ -325,7 +327,9 @@ class MikaMemoryStore private constructor(private val appContext: Context) {
             chattinessName = prefs.getString(KEY_CHATTINESS, "NORMAL") ?: "NORMAL",
             preferCloudVoice = prefs.getBoolean(KEY_PREFER_CLOUD, false),
             studioFps = when (val saved = prefs.getInt(KEY_STUDIO_FPS, 60)) {
-                in 90..Int.MAX_VALUE -> 90
+                in 142..Int.MAX_VALUE -> 144
+                in 118..141 -> 120
+                in 88..117 -> 90
                 in Int.MIN_VALUE..30 -> 30
                 else -> 60
             },

@@ -339,7 +339,14 @@ fun SetupScreen(
                         reason = "Game ke upar MIKA BOOST side bar, mistouch lock, stats pill aur Mika bubble dikhane ke liye zaroori hai.",
                         granted = perms.hasOverlay,
                         buttonLabel = "Allow overlay",
-                        onGrant = { PermissionHelper.openOverlaySettings(context) }
+                        onGrant = { PermissionHelper.openOverlaySettings(context) },
+                        restrictedGuide = if (device.supportsRestrictedSettings && !perms.hasOverlay) {
+                            com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(
+                                manufacturer = device.manufacturer,
+                                socFamily = device.socFamily
+                            )
+                        } else null,
+                        onOpenAppInfo = { PermissionHelper.openAppInfoSettings(context) }
                     )
 
                     SetupStep.USAGE_ACCESS -> SpecialPermissionStepCard(
@@ -348,7 +355,14 @@ fun SetupScreen(
                         reason = "30-day play time ('Played X min') aur added game khulte hi side bar auto-open karne ke liye chahiye.",
                         granted = perms.hasUsageStats,
                         buttonLabel = "Allow usage access",
-                        onGrant = { PermissionHelper.openUsageAccessSettings(context) }
+                        onGrant = { PermissionHelper.openUsageAccessSettings(context) },
+                        restrictedGuide = if (device.supportsRestrictedSettings && !perms.hasUsageStats) {
+                            com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(
+                                manufacturer = device.manufacturer,
+                                socFamily = device.socFamily
+                            )
+                        } else null,
+                        onOpenAppInfo = { PermissionHelper.openAppInfoSettings(context) }
                     )
 
                     SetupStep.DND_ACCESS -> SpecialPermissionStepCard(
@@ -357,7 +371,14 @@ fun SetupScreen(
                         reason = "Gaming ke dauran pop-up notifications mute karne ke liye. Game band hote hi purani DND setting wapas lag jati hai.",
                         granted = perms.hasDndAccess,
                         buttonLabel = "Allow DND access",
-                        onGrant = { PermissionHelper.openDndAccessSettings(context) }
+                        onGrant = { PermissionHelper.openDndAccessSettings(context) },
+                        restrictedGuide = if (device.supportsRestrictedSettings && !perms.hasDndAccess) {
+                            com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(
+                                manufacturer = device.manufacturer,
+                                socFamily = device.socFamily
+                            )
+                        } else null,
+                        onOpenAppInfo = { PermissionHelper.openAppInfoSettings(context) }
                     )
 
                     SetupStep.WRITE_SETTINGS -> SpecialPermissionStepCard(
@@ -525,7 +546,9 @@ private fun SpecialPermissionStepCard(
     reason: String,
     granted: Boolean,
     buttonLabel: String,
-    onGrant: () -> Unit
+    onGrant: () -> Unit,
+    restrictedGuide: com.mika.gamespace.data.BrandGuide? = null,
+    onOpenAppInfo: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -594,6 +617,46 @@ private fun SpecialPermissionStepCard(
                     fontWeight = FontWeight.Bold
                 )
             )
+        }
+
+        if (restrictedGuide != null && onOpenAppInfo != null && !granted) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(LocalThemePalette.current.shape(14))
+                    .background(Color(0x402B2214))
+                    .border(1.dp, MikaColors.ArcHeatLow.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Toggle greyed out / \"App was denied access\"? (${restrictedGuide.skinLabel})",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.ArcHeatLow, fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    text = restrictedGuide.restrictedSettingsSteps,
+                    style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary, lineHeight = 16.sp)
+                )
+                Text(
+                    text = restrictedGuide.missingDotsTip,
+                    style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted, fontSize = 10.sp)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(LocalThemePalette.current.shape(10))
+                        .background(MikaColors.ArcHeatLow.copy(alpha = 0.16f))
+                        .border(1.dp, MikaColors.ArcHeatLow.copy(alpha = 0.75f), LocalThemePalette.current.shape(10))
+                        .clickable(onClick = onOpenAppInfo)
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Open App Info (⋮ → Allow restricted settings)",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.ArcHeatLow, fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
         }
     }
 }
