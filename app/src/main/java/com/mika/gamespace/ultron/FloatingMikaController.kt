@@ -336,7 +336,7 @@ class FloatingMikaController(
                 domStorageEnabled = false
                 allowFileAccess = false
                 allowContentAccess = false
-                cacheMode = WebSettings.LOAD_NO_CACHE
+                cacheMode = WebSettings.LOAD_DEFAULT
                 mediaPlaybackRequiresUserGesture = true
             }
 
@@ -364,11 +364,34 @@ class FloatingMikaController(
                         evalJsSafe("window.__mikaSetSpeaking && window.__mikaSetSpeaking(true);")
                     }
                 }
+
+                override fun onRenderProcessGone(
+                    view: WebView?,
+                    detail: android.webkit.RenderProcessGoneDetail?
+                ): Boolean {
+                    Log.w(TAG, "3D WebView render process gone (didCrash=${detail?.didCrash()})")
+                    com.mika.gamespace.data.MikaAutoOptimizer.recordRuntimeFallback(
+                        "webview_3d",
+                        "3D renderer low-RAM reset — paused briefly to protect game stability."
+                    )
+                    MikaRuntime.getBrain(appContext).core.notifyExternal3dPause(android.os.SystemClock.elapsedRealtime())
+                    destroy3dWindowInternal()
+                    _state.update {
+                        it.copy(is3dAttached = false, isSubtitleOnlyMode = true, targetFps = 0, measuredFps = 0)
+                    }
+                    return true
+                }
             }
         }
 
         val wvLp = LinearLayout.LayoutParams(dp(currentSize.widthDp), dp(currentSize.heightDp))
         root.addView(webView, wvLp)
+
+        val dm = appContext.resources.displayMetrics
+        val boxW = dp(currentSize.widthDp)
+        val boxH = dp(currentSize.heightDp) + dp(24)
+        savedX = savedX.coerceIn(0, (dm.widthPixels - boxW).coerceAtLeast(0))
+        savedY = savedY.coerceIn(dp(24), (dm.heightPixels - boxH).coerceAtLeast(dp(24)))
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,

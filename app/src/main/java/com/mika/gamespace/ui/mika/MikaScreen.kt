@@ -278,13 +278,35 @@ fun MikaScreen(
                     if (aiResult.avatarAction != null) {
                         sendAvatarAction(aiResult.avatarAction, null)
                     }
-                    displayOnly(aiResult.text)
+                    val finalReply = if (aiResult.commandId != null && !aiResult.isError) {
+                        val cmdOut = com.mika.gamespace.mika.MikaCommandRegistry.executeByIdFromAi(
+                            ctx = context,
+                            id = aiResult.commandId,
+                            rawText = raw,
+                            stats = stats,
+                            activeGamePkg = activeGamePkg
+                        )
+                        if (cmdOut?.avatarCommand != null) {
+                            sendAvatarAction(cmdOut.avatarCommand, cmdOut.mood)
+                        }
+                        if (cmdOut != null && (cmdOut.awaitingConfirmation || cmdOut.needsPermissionHint != null)) {
+                            cmdOut.reply
+                        } else if (cmdOut != null) {
+                            "${aiResult.text} (${cmdOut.reply})".take(180)
+                        } else {
+                            aiResult.text
+                        }
+                    } else {
+                        aiResult.text
+                    }
+                    displayOnly(finalReply)
                     brain.core.offer(
                         com.mika.gamespace.ultron.UltronEngine.Event.CUSTOM,
                         android.os.SystemClock.elapsedRealtime(),
-                        aiResult.text
+                        finalReply
                     )
                     com.mika.gamespace.ultron.MikaRuntime.flushPendingIfOrchestratorIdle(context)
+                    com.mika.gamespace.ultron.MikaRuntime.persistBrainState(context)
                 }
             }
         }
@@ -307,14 +329,20 @@ fun MikaScreen(
         com.mika.gamespace.ultron.MikaRuntime.orchestrator?.inMikaStudio = true
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> {
+                Lifecycle.Event.ON_STOP -> {
                     com.mika.gamespace.ultron.MikaRuntime.orchestrator?.inMikaStudio = false
                     webViewRef?.evaluateJavascript("window.__mikaSetPaused && window.__mikaSetPaused(true);", null)
                     webViewRef?.onPause()
                 }
-                Lifecycle.Event.ON_RESUME -> {
+                Lifecycle.Event.ON_START -> {
                     com.mika.gamespace.ultron.MikaRuntime.orchestrator?.inMikaStudio = true
                     webViewRef?.onResume()
+                    webViewRef?.evaluateJavascript("window.__mikaSetPaused && window.__mikaSetPaused(false);", null)
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    webViewRef?.evaluateJavascript("window.__mikaSetPaused && window.__mikaSetPaused(true);", null)
+                }
+                Lifecycle.Event.ON_RESUME -> {
                     webViewRef?.evaluateJavascript("window.__mikaSetPaused && window.__mikaSetPaused(false);", null)
                 }
                 else -> Unit
@@ -1604,7 +1632,18 @@ fun MikaScreen(
             "mera naam ___" to "Apna naam save karna",
             "coach / funny / cheerful mode" to "Mika personality badalna",
             "yaad rakh ___" to "Offline memory mein save karna",
-            "stats" to "Current match kills/headshots/wins summary"
+            "stats" to "Current match kills/headshots/wins summary",
+            "DND / Call silencer / Championship on/off" to "Focus modes voice se control",
+            "brightness 70 / full / unlock" to "Brightness adjust & lock",
+            "90 hz / 60 hz karo" to "App window + smart system Hz switch",
+            "wifi / mobile data panel / sim" to "Inline Android quick panels",
+            "net guard on/off" to "Background apps VPN firewall (confirm)",
+            "rog crimson / oled / mecha theme lagao" to "Live 8-theme switch",
+            "hindi / english / hinglish language" to "Instant app language switch",
+            "mika badi / chhoti / lock / unlock" to "3D overlay size & touch lock",
+            "BGMI / <game name> kholo" to "Library game voice launch",
+            "12 * (3 + 4)" to "Safe offline math calculator",
+            "developer kaun hai" to "Harshit Kesarwani (Mika Game Space)"
         )
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
@@ -1624,8 +1663,8 @@ fun MikaScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF141A22))
+                                .clip(LocalThemePalette.current.shape(10))
+                                .background(LocalThemePalette.current.tileSurface)
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(cmd, style = MaterialTheme.typography.labelMedium.copy(color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold))

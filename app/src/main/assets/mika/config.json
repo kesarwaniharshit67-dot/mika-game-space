@@ -1,5 +1,6 @@
 {
   "name": "Mika",
+  "developer": "Harshit Kesarwani",
   "allowedOrigins": [],
   "greeting": "Namaste {user}! Main {name} hoon.",
   "sleepLine": "{user}, main sone lagi… Zzz",

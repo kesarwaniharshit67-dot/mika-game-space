@@ -131,7 +131,7 @@ class GameSpaceCommandsModule(private val appContext: Context) : MikaBrain.Modul
             return "Main bilkul mast hoon! Gaming kaisi chal rahi hai?"
         }
         if (Regex("""help|madad|kya kar sakti""").containsMatchIn(t)) {
-            return "DND, Championship, timers, stats pill, screenshot, recording, cleanup, temp/battery/ping, call uthao/kaato, aur yaad rakh commands ready hain!"
+            return "DND, Championship, Call silencer, Brightness %, 60/90Hz, Wi-Fi/Data panel, Net Guard, Theme/Language, Stats pill, Timers, Screenshot, Recording, Cleanup, Mika size/lock, Game launch, Math, Temp/Battery/Ping, aur Developer info ready hain!"
         }
         return null
     }

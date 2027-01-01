@@ -336,14 +336,8 @@ fun NetworkTab(
                 reduceEffects = state.reduceEffects,
                 modifier = Modifier.weight(1f),
                 onClick = {
-                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
-                    } else {
-                        Intent(Settings.ACTION_WIFI_SETTINGS)
-                    }
-                    runCatching { context.startActivity(intent) }.onFailure {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
-                            .onFailure { onShowMessage("Internet panel open nahi ho paya.") }
+                    if (!com.mika.gamespace.profile.SystemControlHelper.openInternetPanel(context)) {
+                        onShowMessage("Internet panel open nahi ho paya.")
                     }
                 }
             )
@@ -354,11 +348,8 @@ fun NetworkTab(
                 reduceEffects = state.reduceEffects,
                 modifier = Modifier.weight(1f),
                 onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS))
-                    }.onFailure {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-                            .onFailure { onShowMessage("SIM settings open nahi ho payi.") }
+                    if (!com.mika.gamespace.profile.SystemControlHelper.openSimSettings(context)) {
+                        onShowMessage("SIM settings open nahi ho payi.")
                     }
                 }
             )

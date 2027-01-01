@@ -316,20 +316,21 @@ fun SidebarPerformanceTab(
                         modifier = Modifier
                             .weight(1f)
                             .tilePressScale(reduceEffects = state.reduceEffects)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) accent.copy(alpha = 0.14f) else Color(0x5522272E))
+                            .clip(com.mika.gamespace.ui.theme.LocalThemePalette.current.shape(10))
+                            .background(if (selected) accent.copy(alpha = 0.14f) else com.mika.gamespace.ui.theme.LocalThemePalette.current.tileSurface)
                             .border(
                                 1.dp,
-                                if (selected) accent else Color(0x22FFFFFF),
-                                RoundedCornerShape(10.dp)
+                                if (selected) accent else com.mika.gamespace.ui.theme.LocalThemePalette.current.cardBorder,
+                                com.mika.gamespace.ui.theme.LocalThemePalette.current.shape(10)
                             )
                             .clickable {
                                 onSelectRefreshChoice(choice)
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-                                }.onFailure {
-                                    onShowMessage("System Display Settings open nahi ho payi.")
-                                }
+                                val res = com.mika.gamespace.profile.SystemControlHelper.applyRefreshRateSmart(
+                                    context = context,
+                                    choice = choice,
+                                    openSettingsIfBlocked = true
+                                )
+                                onShowMessage(res.message)
                             }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center

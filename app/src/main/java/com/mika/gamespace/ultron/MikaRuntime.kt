@@ -65,6 +65,12 @@ object MikaRuntime {
     @Volatile
     var speakingListener: ((Boolean) -> Unit)? = null
 
+    @Volatile
+    var panelOpenRequestListener: ((Boolean) -> Unit)? = null
+
+    @Volatile
+    var openMainScreenListener: ((String) -> Unit)? = null
+
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 

@@ -27,6 +27,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const game={start:0,win:0,loss:0,remind:0};
 export function offline(text,ctx){
   const t=text.toLowerCase().trim(),m=memory.data;let r;
+  if(/(developer|creator|founder|author|owner|malik|kisne banaya|banane wala|who made you|who built you|who created you|transsion|infinix|tecno|techna)/.test(t))return{text:'Mujhe Harshit Kesarwani ne banaya hai! Main Mika Game Space ki AI companion hoon.',mood:'happy',action:'wave'};
   if(r=t.match(/^(?:yaad rakh(?:na|o)?|remember)\s*(?:ki|that)?\s+(.+)/)){m.notes.push(r[1]);m.notes=m.notes.slice(-50);memory.save();return{text:'Theek hai, yaad rakh liya.'}}
   if(r=t.match(/^(?:mera|meri)\s+(?!.*\b(kya|kaun)\b)(.+)\s+(\S+)\s+(?:hai|h)$/)){m.facts[r[2]]=r[3];memory.save();return{text:`Achha, aapka ${r[2]} ${r[3]} hai. Yaad rahega!`}}
   if(r=t.match(/^(?:mera|meri)\s+(.+?)\s+kya\s+(?:hai|h)/)){const v=m.facts[r[1]];return{text:v?`Aapka ${r[1]} ${v} hai.`:`Aapne abhi ${r[1]} nahi bataya.`}}

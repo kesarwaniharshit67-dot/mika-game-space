@@ -109,8 +109,17 @@ public final class MikaBrain {
 
     private static final Pattern REMIND = Pattern.compile("(\\d{1,3})\\s*min.*yaad (dila|kara)");
     private static final Pattern NAME = Pattern.compile("^mera naam (\\p{L}{2,20})( hai)?$");
+    private static final Pattern DEV_ASK = Pattern.compile(
+            "(developer|creator|founder|author|owner|malik|kisne banaya|banane wala|banaya hai|who made you|who built you|who created you|transsion|infinix|tecno|techna)");
+    private static final Pattern MATH_ONLY = Pattern.compile("^[\\d\\s.+\\-*/()]+$");
 
     private String ownCommand(String t, long nowMs) {
+        if (DEV_ASK.matcher(t).find() && (t.contains("dev") || t.contains("creat") || t.contains("banay")
+                || t.contains("made") || t.contains("built") || t.contains("owner") || t.contains("founder")
+                || t.contains("malik") || t.contains("author") || t.contains("transsion")
+                || t.contains("infinix") || t.contains("tecno") || t.contains("techna"))) {
+            return "Mujhe Harshit Kesarwani ne banaya hai! Main Mika Game Space ki AI companion hoon.";
+        }
         Matcher m = REMIND.matcher(t);
         if (m.find()) {
             int min = Integer.parseInt(m.group(1));
@@ -132,6 +141,16 @@ public final class MikaBrain {
         if (t.equals("dobara bolo") || t.equals("phir se bolo") || t.equals("repeat")) {
             return lastSaid != null ? lastSaid : "Abhi tak kuch nahi bola.";
         }
+        if (MATH_ONLY.matcher(t).matches() && t.matches(".*\\d\\s*[+\\-*/].*")) {
+            double v = evalSafeMath(t);
+            if (!Double.isNaN(v) && !Double.isInfinite(v)) {
+                String formatted = (Math.floor(v) == v && Math.abs(v) < 1e12)
+                        ? String.valueOf((long) v)
+                        : String.format(Locale.US, "%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+                return "Jawab hai " + formatted + ".";
+            }
+            return "Ye hisaab nahi ho paaya.";
+        }
         if (t.contains("kitni der")) {
             return sessionStart < 0L ? "Abhi koi game nahi chal raha."
                     : (nowMs - sessionStart) / 60_000L + " minute se khel rahe ho.";
@@ -148,6 +167,62 @@ public final class MikaBrain {
             return last.pingMs < 0 ? "Ping abhi pata nahi." : "Ping " + last.pingMs + "ms hai.";
         }
         return null;
+    }
+
+    /** Safe recursive-descent math parser (no eval, adopted from Mika brain.js). */
+    static double evalSafeMath(String src) {
+        final String s = src.replaceAll("\\s+", "");
+        final int[] pos = { 0 };
+        class Parser {
+            double parseExpr() {
+                double v = parseTerm();
+                while (pos[0] < s.length()) {
+                    char c = s.charAt(pos[0]);
+                    if (c == '+' || c == '-') {
+                        pos[0]++;
+                        double rhs = parseTerm();
+                        v = (c == '+') ? (v + rhs) : (v - rhs);
+                    } else break;
+                }
+                return v;
+            }
+            double parseTerm() {
+                double v = parseAtom();
+                while (pos[0] < s.length()) {
+                    char c = s.charAt(pos[0]);
+                    if (c == '*' || c == '/') {
+                        pos[0]++;
+                        double rhs = parseAtom();
+                        v = (c == '*') ? (v * rhs) : (rhs == 0.0 ? Double.NaN : (v / rhs));
+                    } else break;
+                }
+                return v;
+            }
+            double parseAtom() {
+                if (pos[0] >= s.length()) return Double.NaN;
+                char c = s.charAt(pos[0]);
+                if (c == '+') { pos[0]++; return parseAtom(); }
+                if (c == '-') { pos[0]++; return -parseAtom(); }
+                if (c == '(') {
+                    pos[0]++;
+                    double v = parseExpr();
+                    if (pos[0] < s.length() && s.charAt(pos[0]) == ')') pos[0]++;
+                    return v;
+                }
+                int start = pos[0];
+                while (pos[0] < s.length() && (Character.isDigit(s.charAt(pos[0])) || s.charAt(pos[0]) == '.')) {
+                    pos[0]++;
+                }
+                if (start == pos[0]) return Double.NaN;
+                try {
+                    return Double.parseDouble(s.substring(start, pos[0]));
+                } catch (NumberFormatException e) {
+                    return Double.NaN;
+                }
+            }
+        }
+        double res = new Parser().parseExpr();
+        return pos[0] == s.length() ? res : Double.NaN;
     }
 
     public synchronized String status() {

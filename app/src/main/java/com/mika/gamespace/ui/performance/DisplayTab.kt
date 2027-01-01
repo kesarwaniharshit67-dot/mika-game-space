@@ -85,10 +85,16 @@ fun DisplayTab(
             }
 
             val maxHz = com.mika.gamespace.data.DeviceCapabilities.get(context).maxDisplayHz
+            val hasSecureWrite = com.mika.gamespace.profile.SystemControlHelper.hasWriteSecureSettings(context)
             Text(
-                text = "Android bina root ke refresh rate directly switch nahi karne deta. " +
-                    (maxHz?.let { "Device max display: $it Hz. " } ?: "") +
-                    "Neeche card tap karne par system Display Settings khul jayegi.",
+                text = if (hasSecureWrite) {
+                    "Direct system Hz control active (WRITE_SECURE_SETTINGS granted). " +
+                        (maxHz?.let { "Device max: $it Hz." } ?: "")
+                } else {
+                    "Android bina special permission global Hz directly switch nahi karne deta. " +
+                        (maxHz?.let { "Device max display: $it Hz. " } ?: "") +
+                        "Card tap par app window turant switch hoga aur system Display Settings khulegi."
+                },
                 style = MaterialTheme.typography.bodySmall
             )
 
@@ -125,11 +131,12 @@ fun DisplayTab(
                             .border(if (selected) 2.dp else 1.dp, borderColor, LocalThemePalette.current.shape(18))
                             .clickable {
                                 onSelectChoice(choice)
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-                                }.onFailure {
-                                    onShowMessage("System Display Settings open nahi ho payi.")
-                                }
+                                val res = com.mika.gamespace.profile.SystemControlHelper.applyRefreshRateSmart(
+                                    context = context,
+                                    choice = choice,
+                                    openSettingsIfBlocked = true
+                                )
+                                onShowMessage(res.message)
                             }
                             .padding(14.dp),
                         verticalArrangement = Arrangement.Center,
@@ -149,6 +156,35 @@ fun DisplayTab(
                             textAlign = TextAlign.Center
                         )
                     }
+                }
+            }
+
+            if (!hasSecureWrite) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(LocalThemePalette.current.shape(14))
+                        .background(LocalThemePalette.current.tileSurface)
+                        .border(0.8.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
+                        .clickable {
+                            com.mika.gamespace.data.CrashReportStore.copyToClipboard(
+                                context,
+                                "ADB Secure Settings Command",
+                                com.mika.gamespace.profile.SystemControlHelper.ADB_SECURE_SETTINGS_CMD
+                            )
+                            onShowMessage("Optional ADB command copied! (No root needed.)")
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Optional: Direct system Hz bina Settings khole (Tap to copy ADB)",
+                        style = MaterialTheme.typography.labelSmall.copy(color = accent, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = com.mika.gamespace.profile.SystemControlHelper.ADB_SECURE_SETTINGS_CMD,
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary, fontSize = 10.sp)
+                    )
                 }
             }
 

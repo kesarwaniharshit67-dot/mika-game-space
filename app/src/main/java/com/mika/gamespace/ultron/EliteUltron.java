@@ -211,7 +211,7 @@ public final class EliteUltron {
 
     private static final int MAX_MEMORY_ENTRIES = 80;
     private static final int MAX_MATCH_HISTORY = 30;
-    private static final long OWN_APP_RAM_CEILING_MB = 190L; // Keep Mika lightweight on low-end RAM devices
+    private static final long OWN_APP_RAM_CEILING_MB = 310L; // Chromium WebView + VRM GLB normally uses ~190-260MB PSS
 
     private final UltronEngine coreUltron;
 
@@ -394,8 +394,10 @@ public final class EliteUltron {
 
         // 2. Self-Healing: Own app RAM bloat or device RAM tight -> unload 3D + trim caches
         boolean ownRamHigh = in.ownAppPssMb > OWN_APP_RAM_CEILING_MB;
-        boolean deviceRamTight = in.freeRamMb > 0L && in.freeRamMb < 470L;
-        if ((ownRamHigh || deviceRamTight) && canRecover(Subsystem.OVERLAY_3D, now, 20_000L)) {
+        long coreRamEmergency = coreUltron.getRamEmergencyMb();
+        boolean deviceRamTight = in.freeRamMb > 0L && in.freeRamMb < coreRamEmergency;
+        if ((ownRamHigh || deviceRamTight) && canRecover(Subsystem.OVERLAY_3D, now, 30_000L)) {
+            coreUltron.notifyExternal3dPause(now);
             actions.add(RecoveryAction.UNLOAD_3D_WEBVIEW_NOW);
             actions.add(RecoveryAction.FORCE_GC_AND_TRIM_OWN_MEMORY);
             markRecovered(Subsystem.OVERLAY_3D, now);

@@ -84,6 +84,7 @@ class DeviceSensorBridge(
     private val addedGamePackages = AtomicReference<Set<String>>(emptySet())
     private val manualLaunchPkg = AtomicReference<String?>(null)
     @Volatile private var manualGraceUntilMs: Long = 0L
+    @Volatile private var gameExitGraceUntilMs: Long = 0L
     @Volatile private var pingProbeEnabled: Boolean = true
     @Volatile private var forcePingWhilePanelOpen: Boolean = false
     @Volatile var externalPingProvider: (() -> Int?)? = null
@@ -288,10 +289,12 @@ class DeviceSensorBridge(
         // 4. Foreground package detection via UsageStatsManager
         val hasUsage = hasUsageStatsPermission()
         val games = addedGamePackages.get()
-        var currentPkg = _telemetry.value.activePackage
+        val prevPkg = _telemetry.value.activePackage
+        val prevInGame = _telemetry.value.inAddedGame
+        var currentPkg = prevPkg
         if (hasUsage) {
             val detected = queryTopPackage()
-            if (detected != null) {
+            if (detected != null && !isTransientOverlayPackage(detected)) {
                 currentPkg = detected
             }
         }
@@ -306,7 +309,27 @@ class DeviceSensorBridge(
             manualLaunchPkg.set(null)
         }
 
-        val inGame = currentPkg != null && games.contains(currentPkg)
+        val rawInGame = currentPkg != null && games.contains(currentPkg)
+        val inGame: Boolean
+        if (rawInGame) {
+            gameExitGraceUntilMs = 0L
+            inGame = true
+        } else if (prevInGame && currentPkg != appContext.packageName) {
+            // Brief 4s debounce prevents notification shade / quick settings panels from tearing down overlays
+            if (gameExitGraceUntilMs == 0L) {
+                gameExitGraceUntilMs = nowElapsed + 4_000L
+            }
+            if (nowElapsed < gameExitGraceUntilMs) {
+                currentPkg = prevPkg
+                inGame = true
+            } else {
+                gameExitGraceUntilMs = 0L
+                inGame = false
+            }
+        } else {
+            gameExitGraceUntilMs = 0L
+            inGame = false
+        }
 
         _telemetry.update {
             it.copy(
@@ -361,6 +384,15 @@ class DeviceSensorBridge(
             }
             latestPkg
         }.getOrNull()
+    }
+
+    private fun isTransientOverlayPackage(pkg: String): Boolean {
+        return pkg == "android" ||
+            pkg == "com.android.systemui" ||
+            pkg == "com.android.permissioncontroller" ||
+            pkg == "com.google.android.permissioncontroller" ||
+            pkg == "com.android.packageinstaller" ||
+            pkg == "com.google.android.packageinstaller"
     }
 
     private fun readDisplayHz(): Int {

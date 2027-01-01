@@ -78,6 +78,7 @@ import com.mika.gamespace.ui.state.SidebarTabId
 import com.mika.gamespace.ui.state.ToolTileId
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.MikaTheme
+import com.mika.gamespace.ui.theme.palette
 import com.mika.gamespace.ui.theme.accentColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -166,6 +167,17 @@ class SidebarOverlayService : Service() {
         com.mika.gamespace.ultron.MikaRuntime.floatingMikaController = floatingMikaController
         com.mika.gamespace.ultron.MikaRuntime.speakingListener = { speaking ->
             floatingMikaController.setSpeakingLipSync(speaking)
+        }
+        com.mika.gamespace.ultron.MikaRuntime.panelOpenRequestListener = { open ->
+            serviceScope.launch(Dispatchers.Main.immediate) {
+                isPanelOpen.value = open
+            }
+        }
+        com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener = { extraKey ->
+            serviceScope.launch(Dispatchers.Main.immediate) {
+                isPanelOpen.value = false
+                openMainActivity(extraKey)
+            }
         }
 
         val initialMika = MikaMemoryStore.get(this).state.value
@@ -468,6 +480,8 @@ class SidebarOverlayService : Service() {
             com.mika.gamespace.ultron.MikaRuntime.floatingMikaController = null
         }
         com.mika.gamespace.ultron.MikaRuntime.speakingListener = null
+        com.mika.gamespace.ultron.MikaRuntime.panelOpenRequestListener = null
+        com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener = null
         mistouchOverlay?.hide()
         mikaBubbleOverlay?.hide()
         mikaFloating3dOverlay?.hide()
@@ -1072,33 +1086,11 @@ class SidebarOverlayService : Service() {
                         ToolTileId.ADD_GAME -> openMainActivity(EXTRA_OPEN_ADD_GAME)
                         ToolTileId.NETWORK -> {
                             isPanelOpen.value = false
-                            runCatching {
-                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
-                                } else {
-                                    Intent(Settings.ACTION_WIRELESS_SETTINGS)
-                                }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(intent)
-                            }.onFailure {
-                                runCatching {
-                                    startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
-                            }
+                            com.mika.gamespace.profile.SystemControlHelper.openInternetPanel(this@SidebarOverlayService)
                         }
                         ToolTileId.WIFI -> {
                             isPanelOpen.value = false
-                            runCatching {
-                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    Intent(Settings.Panel.ACTION_WIFI)
-                                } else {
-                                    Intent(Settings.ACTION_WIFI_SETTINGS)
-                                }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(intent)
-                            }.onFailure {
-                                runCatching {
-                                    startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
-                            }
+                            com.mika.gamespace.profile.SystemControlHelper.openWifiPanel(this@SidebarOverlayService)
                         }
                         ToolTileId.SYSTEM_STATUS -> {
                             val temp = stats.temperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--"
@@ -1224,30 +1216,51 @@ class SidebarOverlayService : Service() {
 
         val density = resources.displayMetrics.density
         fun px(dp: Int) = (dp * density).toInt()
-        fun makeBtn(label: String, accentHex: String = "#E6EDF3", onTap: () -> Unit): android.widget.TextView {
+        val pal = repo.state.value.themeOption.palette()
+        val primaryArgb = android.graphics.Color.argb(
+            255, (pal.primary.red * 255).toInt(), (pal.primary.green * 255).toInt(), (pal.primary.blue * 255).toInt()
+        )
+        val secondaryArgb = android.graphics.Color.argb(
+            255, (pal.secondary.red * 255).toInt(), (pal.secondary.green * 255).toInt(), (pal.secondary.blue * 255).toInt()
+        )
+        val panelArgb = android.graphics.Color.argb(
+            236, (pal.panelSurface.red * 255).toInt(), (pal.panelSurface.green * 255).toInt(), (pal.panelSurface.blue * 255).toInt()
+        )
+        val tileArgb = android.graphics.Color.argb(
+            210, (pal.tileSurface.red * 255).toInt(), (pal.tileSurface.green * 255).toInt(), (pal.tileSurface.blue * 255).toInt()
+        )
+        val borderArgb = android.graphics.Color.argb(
+            155, (pal.secondary.red * 255).toInt(), (pal.secondary.green * 255).toInt(), (pal.secondary.blue * 255).toInt()
+        )
+        val btnRadius = if (pal.chamfered) px(4).toFloat() else px(10).toFloat()
+        val barRadius = if (pal.chamfered) px(6).toFloat() else px(14).toFloat()
+
+        fun makeBtnColor(label: String, textColor: Int, onTap: () -> Unit): android.widget.TextView {
             return android.widget.TextView(this).apply {
                 text = label
                 textSize = 11f
-                setTextColor(android.graphics.Color.parseColor(accentHex))
+                setTextColor(textColor)
                 setPadding(px(9), px(6), px(9), px(6))
                 maxLines = 1
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = px(10).toFloat()
-                    setColor(android.graphics.Color.argb(190, 26, 33, 44))
-                    setStroke(px(1), android.graphics.Color.argb(90, 53, 224, 255))
+                    cornerRadius = btnRadius
+                    setColor(tileArgb)
+                    setStroke(px(1), android.graphics.Color.argb(95, (pal.secondary.red * 255).toInt(), (pal.secondary.green * 255).toInt(), (pal.secondary.blue * 255).toInt()))
                 }
                 setOnClickListener { onTap() }
             }
         }
+        fun makeBtn(label: String, accentHex: String = "#E6EDF3", onTap: () -> Unit): android.widget.TextView =
+            makeBtnColor(label, android.graphics.Color.parseColor(accentHex), onTap)
 
         val row = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(6), px(6), px(6), px(6))
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = px(14).toFloat()
-                setColor(android.graphics.Color.argb(232, 13, 18, 26))
-                setStroke(px(1), android.graphics.Color.argb(160, 53, 224, 255))
+                cornerRadius = barRadius
+                setColor(panelArgb)
+                setStroke(px(1), borderArgb)
             }
         }
         val gap = { android.widget.LinearLayout.LayoutParams(
@@ -1256,7 +1269,7 @@ class SidebarOverlayService : Service() {
         ).apply { marginEnd = px(5) } }
 
         val locked = floatingMikaController.state.value.isTouchLocked
-        val pttBtn = makeBtn("🎙 PTT", "#2DF05D") {}
+        val pttBtn = makeBtnColor("🎙 PTT", primaryArgb) {}
         pttBtn.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
@@ -1283,7 +1296,7 @@ class SidebarOverlayService : Service() {
         }
         row.addView(pttBtn, gap())
 
-        row.addView(makeBtn(if (locked) "Unlock" else "Lock", "#35E0FF") {
+        row.addView(makeBtnColor(if (locked) "Unlock" else "Lock", secondaryArgb) {
             val next = !floatingMikaController.state.value.isTouchLocked
             floatingMikaController.setTouchLock(next)
             if (next) {
@@ -1294,7 +1307,7 @@ class SidebarOverlayService : Service() {
 
         listOf("S" to 0, "M" to 1, "L" to 2).forEach { (lbl, idx) ->
             val selected = MikaMemoryStore.get(this).state.value.floating3dSize == idx
-            row.addView(makeBtn(lbl, if (selected) "#2DF05D" else "#C8D1DC") {
+            row.addView(makeBtnColor(lbl, if (selected) primaryArgb else android.graphics.Color.parseColor("#C8D1DC")) {
                 MikaMemoryStore.get(this).setFloating3dSize(idx)
                 dismissMikaQuickMenu()
             }, gap())
@@ -1420,12 +1433,32 @@ class SidebarOverlayService : Service() {
                 if (aiResult.httpCode > 0) {
                     brain.core.reportAiFailure(aiResult.httpCode, android.os.SystemClock.elapsedRealtime())
                 }
-            } else if (aiResult.text.isNotBlank()) {
-                brain.core.offer(
-                    com.mika.gamespace.ultron.UltronEngine.Event.CUSTOM,
-                    android.os.SystemClock.elapsedRealtime(),
-                    aiResult.text
-                )
+            } else {
+                var spokenLine = aiResult.text
+                if (aiResult.commandId != null) {
+                    val cmdOut = com.mika.gamespace.mika.MikaCommandRegistry.executeByIdFromAi(
+                        ctx = this@SidebarOverlayService,
+                        id = aiResult.commandId,
+                        rawText = raw,
+                        stats = statsMonitor.stats.value,
+                        activeGamePkg = activePkg
+                    )
+                    if (cmdOut != null) {
+                        spokenLine = if (cmdOut.awaitingConfirmation || cmdOut.needsPermissionHint != null) {
+                            cmdOut.reply
+                        } else {
+                            "${aiResult.text} (${cmdOut.reply})".take(160)
+                        }
+                    }
+                    com.mika.gamespace.ultron.MikaRuntime.persistBrainState(this@SidebarOverlayService)
+                }
+                if (spokenLine.isNotBlank()) {
+                    brain.core.offer(
+                        com.mika.gamespace.ultron.UltronEngine.Event.CUSTOM,
+                        android.os.SystemClock.elapsedRealtime(),
+                        spokenLine
+                    )
+                }
             }
         }
     }

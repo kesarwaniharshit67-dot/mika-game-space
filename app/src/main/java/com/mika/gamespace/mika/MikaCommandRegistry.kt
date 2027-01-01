@@ -341,26 +341,472 @@ object MikaCommandRegistry {
                 MikaCommandOutcome("Saari memory saaf kar di!", mood = "relaxed")
             }
         ),
-        // System panels
+        // Identity (offline, instant — never hallucinate OEM brands)
+        MikaCommandSpec(
+            id = "developer_info",
+            label = "Developer info",
+            description = "Mika Game Space ke developer ka naam batao",
+            matches = {
+                Regex("""(developer|creator|founder|author|owner|malik|kisne banaya|banane wala|banaya hai|who made you|who built you|who created you|transsion|infinix|tecno|techna)""")
+                    .containsMatchIn(it)
+            },
+            execute = { _, _, _, _ ->
+                MikaCommandOutcome(
+                    "Mujhe Harshit Kesarwani ne banaya hai! Main Mika Game Space ki AI companion hoon.",
+                    avatarCommand = "wave",
+                    mood = "happy"
+                )
+            }
+        ),
+        // Call silencer & call prompt
+        MikaCommandSpec(
+            id = "call_silencer_off",
+            label = "Call silencer OFF",
+            description = "Unknown call silencer band karo",
+            matches = { Regex("""call\s*silenc|unknown\s*call""").containsMatchIn(it) && hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                GameSpaceRepository.get(ctx).setCallSilencer(false)
+                MikaCommandOutcome("Call silencer OFF kar diya.", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "call_silencer_on",
+            label = "Call silencer ON",
+            description = "Unknown incoming calls silent karo (reject nahi)",
+            matches = { Regex("""call\s*silenc|unknown\s*call""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                if (!PermissionHelper.hasCallScreeningRole(ctx)) {
+                    MikaCommandOutcome(
+                        "Call silencer ke liye Focus tab mein Call Screening role allow karo.",
+                        needsPermissionHint = "call_role"
+                    )
+                } else {
+                    GameSpaceRepository.get(ctx).setCallSilencer(true)
+                    MikaCommandOutcome("Call silencer ON — unknown calls silent rahenge (reject nahi).", mood = "happy")
+                }
+            }
+        ),
+        MikaCommandSpec(
+            id = "call_prompt_off",
+            label = "Call prompt OFF",
+            description = "Call uthaun prompt band karo",
+            matches = { Regex("""call\s*prompt|call\s*popup""").containsMatchIn(it) && hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                GameSpaceRepository.get(ctx).setCallPromptEnabled(false)
+                MikaCommandOutcome("Call uthaun prompt OFF kar diya.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "call_prompt_on",
+            label = "Call prompt ON",
+            description = "Incoming call par Accept/Reject/Ignore prompt dikhao",
+            matches = { Regex("""call\s*prompt|call\s*popup""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                GameSpaceRepository.get(ctx).setCallPromptEnabled(true)
+                MikaCommandOutcome("Call uthaun prompt ON! (Kabhi auto-answer nahi hota.)")
+            }
+        ),
+        // Brightness & Display
+        MikaCommandSpec(
+            id = "brightness_lock_off",
+            label = "Brightness unlock",
+            description = "Brightness lock hatao",
+            matches = { Regex("""brightness.*(unlock|lock\s*off|lock\s*band|lock\s*hatao)""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                val repo = GameSpaceRepository.get(ctx)
+                repo.setBrightnessLock(false, repo.state.value.lockedBrightnessValue)
+                ProfileStateManager.unregisterBrightnessLockObserver(ctx)
+                MikaCommandOutcome("Brightness unlock kar diya.", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "brightness_lock_on",
+            label = "Brightness lock",
+            description = "Current brightness lock karo",
+            matches = { Regex("""brightness\s*lock""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                if (!PermissionHelper.hasWriteSettings(ctx)) {
+                    MikaCommandOutcome("Brightness control ke liye Modify System Settings allow karo.", needsPermissionHint = "write_settings")
+                } else {
+                    val cur = ProfileStateManager.readCurrentBrightness(ctx) ?: GameSpaceRepository.get(ctx).state.value.lockedBrightnessValue
+                    GameSpaceRepository.get(ctx).setBrightnessLock(true, cur)
+                    ProfileStateManager.applyBrightness(ctx, cur, lockManual = true)
+                    MikaCommandOutcome("Brightness lock kar diya (${(cur * 100 / 255).coerceIn(1, 100)}%).", mood = "happy")
+                }
+            }
+        ),
+        MikaCommandSpec(
+            id = "brightness_set",
+            label = "Brightness adjust",
+            description = "Brightness % set/badhao/kam karo (e.g. 'brightness 70')",
+            matches = { Regex("""\bbrightness\b|\broshni\b""").containsMatchIn(it) && !it.contains("lock") && !it.contains("unlock") },
+            execute = { ctx, raw, _, _ ->
+                if (!PermissionHelper.hasWriteSettings(ctx)) {
+                    MikaCommandOutcome("Brightness badalne ke liye Modify System Settings allow karo.", needsPermissionHint = "write_settings")
+                } else {
+                    val low = raw.lowercase(Locale.ROOT)
+                    val cur = ProfileStateManager.readCurrentBrightness(ctx) ?: 140
+                    val numMatch = Regex("""(\d{1,3})""").find(low)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    val pct = when {
+                        numMatch != null -> numMatch.coerceIn(5, 100)
+                        low.contains("full") || low.contains("max") || low.contains("100") -> 100
+                        low.contains("half") || low.contains("aadhi") || low.contains("medium") -> 50
+                        low.contains("min") || low.contains("kam") || low.contains("low") || low.contains("dim") ->
+                            ((cur * 100 / 255) - 20).coerceAtLeast(10)
+                        low.contains("badha") || low.contains("zyada") || low.contains("up") || low.contains("high") ->
+                            ((cur * 100 / 255) + 20).coerceAtMost(100)
+                        else -> (cur * 100 / 255).coerceIn(5, 100)
+                    }
+                    val rawVal = (pct * 255 / 100).coerceIn(12, 255)
+                    GameSpaceRepository.get(ctx).setBrightnessLock(true, rawVal)
+                    ProfileStateManager.applyBrightness(ctx, rawVal, lockManual = true)
+                    MikaCommandOutcome("Brightness $pct% set kar diya!", mood = "happy")
+                }
+            }
+        ),
+        MikaCommandSpec(
+            id = "refresh_rate_set",
+            label = "Refresh rate switch",
+            description = "60 Hz / 90 Hz / high refresh rate set karo",
+            matches = { Regex("""\b(60|90|120|144)\s*hz\b|(high|standard)\s*(refresh|hz)|refresh\s*rate\s*(badlo|change|high|standard|karo)""").containsMatchIn(it) },
+            execute = { ctx, raw, _, _ ->
+                val low = raw.lowercase(Locale.ROOT)
+                val choice = if (low.contains("60") || low.contains("standard") || low.contains("low")) {
+                    com.mika.gamespace.ui.state.RefreshRateChoice.STANDARD
+                } else {
+                    com.mika.gamespace.ui.state.RefreshRateChoice.HIGH
+                }
+                GameSpaceRepository.get(ctx).setRefreshChoice(choice)
+                val res = com.mika.gamespace.profile.SystemControlHelper.applyRefreshRateSmart(
+                    context = ctx,
+                    choice = choice,
+                    openSettingsIfBlocked = true
+                )
+                MikaCommandOutcome(res.message)
+            }
+        ),
+        // Net Guard VPN firewall
+        MikaCommandSpec(
+            id = "netguard_off",
+            label = "Net Guard OFF",
+            description = "Background apps firewall band karo",
+            matches = { Regex("""net\s*guard|firewall""").containsMatchIn(it) && hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                GameSpaceRepository.get(ctx).setNetGuardEnabled(false)
+                com.mika.gamespace.ultron.MikaRuntime.orchestrator?.userWantsNetGuard = false
+                com.mika.gamespace.ultron.MikaNetGuardService.requestStop(ctx)
+                MikaCommandOutcome("Net Guard OFF — sab apps ka internet normal.", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "netguard_on",
+            label = "Net Guard ON",
+            description = "Local VPN firewall ON (baaki apps ka net rukega)",
+            risky = true,
+            confirmQuestion = "Pakka Net Guard ON karun? Game ke alawa baaki apps (YouTube/Instagram) ka net band ho jayega.",
+            matches = { Regex("""net\s*guard|firewall""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                GameSpaceRepository.get(ctx).setNetGuardEnabled(true)
+                com.mika.gamespace.ultron.MikaRuntime.orchestrator?.userWantsNetGuard = true
+                MikaCommandOutcome("Net Guard ON armed! Game chalte hi background apps block hongi (one-time VPN consent chahiye).", mood = "happy")
+            }
+        ),
+        // System panels (inline floating sheets on Android 10+)
         MikaCommandSpec(
             id = "wifi_panel",
             label = "Wi-Fi panel",
             description = "Android Wi-Fi quick panel kholo",
             matches = { Regex("""\bwi-?fi\b""").containsMatchIn(it) },
             execute = { ctx, _, _, _ ->
-                runCatching {
-                    val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                        Intent(Settings.Panel.ACTION_WIFI)
-                    } else {
-                        Intent(Settings.ACTION_WIFI_SETTINGS)
-                    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    ctx.startActivity(intent)
-                }.onFailure {
-                    runCatching {
-                        ctx.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
+                com.mika.gamespace.profile.SystemControlHelper.openWifiPanel(ctx)
+                MikaCommandOutcome("Android Wi-Fi direct toggle allow nahi karta — inline quick panel khol diya!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "internet_panel",
+            label = "Internet / Mobile data panel",
+            description = "Inline Mobile Data & Internet panel kholo",
+            matches = { Regex("""mobile\s*data|internet\s*panel|net\s*panel|data\s*(on|off|kholo|panel)""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                com.mika.gamespace.profile.SystemControlHelper.openInternetPanel(ctx)
+                MikaCommandOutcome("Android Mobile Data direct toggle allow nahi karta — inline Internet panel khol diya!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "sim_settings",
+            label = "SIM settings",
+            description = "SIM / mobile network settings kholo",
+            matches = { Regex("""\bsim\b.*setting|network\s*setting""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                com.mika.gamespace.profile.SystemControlHelper.openSimSettings(ctx)
+                MikaCommandOutcome("SIM settings khol di.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "bluetooth_settings",
+            label = "Bluetooth settings",
+            description = "Bluetooth earbuds settings kholo",
+            matches = { Regex("""\bbluetooth\b|\bearbuds?\b|\btws\b""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                com.mika.gamespace.profile.SystemControlHelper.openBluetoothSettings(ctx)
+                MikaCommandOutcome("Bluetooth settings khol di.")
+            }
+        ),
+        // Floating Mika size, lock, bubble, sidebar
+        MikaCommandSpec(
+            id = "float3d_size",
+            label = "3D Mika size",
+            description = "Floating 3D Mika small/medium/large karo",
+            matches = { Regex("""mika.*(chhot|small|badi|large|medium|normal)|size\s*(small|medium|large)""").containsMatchIn(it) },
+            execute = { ctx, raw, _, _ ->
+                val low = raw.lowercase(Locale.ROOT)
+                val (idx, label) = when {
+                    low.contains("chhot") || low.contains("small") -> 0 to "Small"
+                    low.contains("badi") || low.contains("large") || low.contains("big") -> 2 to "Large"
+                    else -> 1 to "Medium"
                 }
-                MikaCommandOutcome("Wi-Fi settings khol diya.")
+                MikaMemoryStore.get(ctx).setFloating3dSize(idx)
+                MikaCommandOutcome("3D Mika size $label kar diya!", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "float3d_lock",
+            label = "Lock Mika touch",
+            description = "3D Mika touch-passthrough lock ON",
+            matches = { Regex("""mika\s*(touch\s*)?lock""").containsMatchIn(it) && !it.contains("unlock") && !hasOffWord(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.floatingMikaController?.setTouchLock(true)
+                MikaCommandOutcome("Mika touch lock ON — saare touches seedha game ko jayenge.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "float3d_unlock",
+            label = "Unlock Mika touch",
+            description = "3D Mika touch lock OFF",
+            matches = { Regex("""mika\s*(touch\s*)?(unlock|lock\s*off|lock\s*hatao)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.floatingMikaController?.setTouchLock(false)
+                MikaCommandOutcome("Mika unlock ho gayi — ab drag kar sakte ho.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "bubble_off",
+            label = "Bubble OFF",
+            description = "Floating Mika bubble chhupao",
+            matches = { Regex("""\bbubble\b""").containsMatchIn(it) && hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                MikaMemoryStore.get(ctx).setBubbleEnabled(false)
+                MikaCommandOutcome("Mika bubble chhupa diya.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "bubble_on",
+            label = "Bubble ON",
+            description = "Halka Mika bubble dikhao",
+            matches = { Regex("""\bbubble\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, _ ->
+                val mem = MikaMemoryStore.get(ctx)
+                mem.setFloating3dEnabled(false)
+                mem.setBubbleEnabled(true)
+                MikaCommandOutcome("Halka Mika bubble ON!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "sidebar_close",
+            label = "Close sidebar",
+            description = "In-game side bar band karo",
+            matches = { Regex("""(side\s*bar|panel|menu).*(band|close|hide|hatao)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.panelOpenRequestListener?.invoke(false)
+                MikaCommandOutcome("Side bar band kar diya.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "sidebar_open",
+            label = "Open sidebar",
+            description = "In-game side bar kholo",
+            matches = { Regex("""(side\s*bar|game\s*panel|boost\s*panel).*(khol|open|show|dikha)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.panelOpenRequestListener?.invoke(true)
+                MikaCommandOutcome("Side bar khol diya!")
+            }
+        ),
+        // Themes & Language (live instant switch!)
+        MikaCommandSpec(
+            id = "theme_set",
+            label = "Switch theme",
+            description = "8 brand themes switch karo (dark/oled/slate/hyperos/motorsport/mecha/crimson/pixel)",
+            matches = { Regex("""\b(dark|oled|slate|hyper\s*os|hyper|motorsport|gold|mecha|orange|rog|crimson|red|pixel|mono)\b.*\btheme\b|\btheme\b.*\b(dark|oled|slate|hyper\s*os|hyper|motorsport|gold|mecha|orange|rog|crimson|red|pixel|mono)\b""").containsMatchIn(it) },
+            execute = { ctx, raw, _, _ ->
+                val low = raw.lowercase(Locale.ROOT)
+                val theme = when {
+                    "oled" in low -> com.mika.gamespace.ui.state.AppThemeOption.OLED
+                    "slate" in low -> com.mika.gamespace.ui.state.AppThemeOption.SLATE
+                    "hyper" in low -> com.mika.gamespace.ui.state.AppThemeOption.HYPER_BLUE
+                    "motor" in low || "gold" in low -> com.mika.gamespace.ui.state.AppThemeOption.MOTORSPORT_GOLD
+                    "mecha" in low || "orange" in low -> com.mika.gamespace.ui.state.AppThemeOption.MECHA_ORANGE
+                    "rog" in low || "crimson" in low || "red" in low -> com.mika.gamespace.ui.state.AppThemeOption.ROG_CRIMSON
+                    "pixel" in low || "mono" in low -> com.mika.gamespace.ui.state.AppThemeOption.PIXEL_MONO
+                    else -> com.mika.gamespace.ui.state.AppThemeOption.DARK
+                }
+                GameSpaceRepository.get(ctx).setTheme(theme)
+                MikaCommandOutcome("${theme.label} theme lag gaya!", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "language_set",
+            label = "Switch language",
+            description = "Hinglish / English / Hindi switch karo",
+            matches = { Regex("""(hinglish|english|hindi)\s*(language|bhasha)|(?:language|bhasha)\s*(hinglish|english|hindi)""").containsMatchIn(it) },
+            execute = { ctx, raw, _, _ ->
+                val low = raw.lowercase(Locale.ROOT)
+                val lang = when {
+                    "hindi" in low -> com.mika.gamespace.data.AppLanguage.HINDI
+                    "english" in low -> com.mika.gamespace.data.AppLanguage.ENGLISH
+                    else -> com.mika.gamespace.data.AppLanguage.HINGLISH
+                }
+                com.mika.gamespace.data.AppLanguageStore.set(ctx, lang)
+                MikaCommandOutcome("Language ${lang.displayName} set kar di!", mood = "happy")
+            }
+        ),
+        // Voice mute/unmute
+        MikaCommandSpec(
+            id = "voice_mute",
+            label = "Mute voice",
+            description = "Mika ki awaaz mute karo",
+            matches = { Regex("""(awaaz|voice|sound)\s*(band|mute|off)""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                MikaMemoryStore.get(ctx).setVoiceEnabled(false)
+                com.mika.gamespace.ultron.MikaRuntime.syncVoiceSettings(ctx)
+                MikaCommandOutcome("Awaaz mute kar di — subtitles chalte rahenge.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "voice_unmute",
+            label = "Unmute voice",
+            description = "Mika ki awaaz ON karo",
+            matches = { Regex("""(awaaz|voice|sound)\s*(on|chalu|unmute|khol)""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                MikaMemoryStore.get(ctx).setVoiceEnabled(true)
+                com.mika.gamespace.ultron.MikaRuntime.syncVoiceSettings(ctx)
+                MikaCommandOutcome("Awaaz ON! Ab main bolungi.", mood = "happy")
+            }
+        ),
+        // Quick navigation into Game Space tools
+        MikaCommandSpec(
+            id = "open_notes",
+            label = "Open notes",
+            description = "Game notes kholo",
+            matches = { Regex("""\bnotes?\b.*(khol|open|dikha)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener?.invoke("extra_open_notes")
+                MikaCommandOutcome("Game notes khol rahi hoon!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "open_gallery",
+            label = "Open gallery",
+            description = "My Moments gallery kholo",
+            matches = { Regex("""\b(gallery|moments|clips?)\b.*(khol|open|dikha)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener?.invoke("extra_open_gallery")
+                MikaCommandOutcome("My Moments gallery khol rahi hoon!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "open_timers",
+            label = "Open timers",
+            description = "Game timers screen kholo",
+            matches = { Regex("""\btimers?\b.*(khol|open|dikha)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener?.invoke("extra_open_timers")
+                MikaCommandOutcome("Game timers khol rahi hoon!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "open_add_game",
+            label = "Add game",
+            description = "Game add picker kholo",
+            matches = { Regex("""game\s*(add|jod)""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener?.invoke("extra_open_add_game")
+                MikaCommandOutcome("Game picker khol rahi hoon!")
+            }
+        ),
+        MikaCommandSpec(
+            id = "status_all",
+            label = "Full phone status",
+            description = "Ek line mein Temp, Battery, RAM, Ping aur Hz batao",
+            matches = { Regex("""(full\s*status|sab\s*status|phone\s*status|system\s*status)""").containsMatchIn(it) },
+            execute = { _, _, stats, _ ->
+                val t = stats.temperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--"
+                val b = stats.batteryPercent?.let { "$it%" } ?: "--"
+                val r = stats.freeRamMb?.let { "${it}MB" } ?: "--"
+                val p = stats.pingMs?.let { "${it}ms" } ?: "--"
+                val h = stats.screenHz?.let { "${it}Hz" } ?: "--"
+                MikaCommandOutcome("Temp $t, Bat $b, RAM $r free, Ping $p, Display $h.")
+            }
+        ),
+        MikaCommandSpec(
+            id = "what_remembered",
+            label = "Memory recall",
+            description = "Yaad ki hui baatein sunao",
+            matches = { Regex("""kya yaad|what do you remember""").containsMatchIn(it) },
+            execute = { ctx, _, _, _ ->
+                val m = MikaMemoryStore.get(ctx).state.value
+                val parts = buildList {
+                    m.facts.forEach { (k, v) -> add("$k: $v") }
+                    addAll(m.notes.takeLast(5))
+                }
+                MikaCommandOutcome(
+                    if (parts.isEmpty()) "Abhi aapne kuch yaad nahi karaya."
+                    else parts.joinToString(", ")
+                )
+            }
+        ),
+        MikaCommandSpec(
+            id = "mood_sad",
+            label = "Comfort",
+            description = "Sad/mood off hone par comfort",
+            matches = { Regex("""\b(sad|udaas|bura lag|mood off)\b""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                MikaCommandOutcome("Arre, kya hua? Thoda paani piyo — main yahin hoon!", avatarCommand = "bow", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "thanks",
+            label = "Thanks",
+            description = "Shukriya ka jawab",
+            matches = { Regex("""\b(thank|thanks|thank you|shukriya|dhanyavaad)\b""").containsMatchIn(it) },
+            execute = { _, _, _, _ ->
+                MikaCommandOutcome("Aapka swagat hai! Full focus rakho.", avatarCommand = "wave", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "launch_game",
+            label = "Launch game",
+            description = "Added game launch karo (e.g. 'BGMI kholo')",
+            matches = { Regex("""\b(kholo|open|launch|chalao)\b""").containsMatchIn(it) && !it.contains("setting") && !it.contains("panel") },
+            execute = { ctx, raw, _, _ ->
+                val low = raw.lowercase(Locale.ROOT)
+                val games = GameSpaceRepository.get(ctx).state.value.games
+                val target = games.firstOrNull { g ->
+                    val lbl = g.label.lowercase(Locale.ROOT)
+                    low.contains(lbl) || lbl.split(" ").any { it.length >= 3 && low.contains(it) }
+                }
+                if (target != null) {
+                    val launch = ctx.packageManager.getLaunchIntentForPackage(target.packageName)
+                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (launch != null) {
+                        com.mika.gamespace.ultron.MikaRuntime.sensorBridge?.notifyManualGameLaunch(target.packageName)
+                        runCatching { ctx.startActivity(launch) }
+                        MikaCommandOutcome("${target.label} launch kar rahi hoon! All the best!", avatarCommand = "jump", mood = "happy")
+                    } else {
+                        MikaCommandOutcome("${target.label} ka launch intent nahi mila.")
+                    }
+                } else {
+                    MikaCommandOutcome("Ye game library mein nahi mila — pehle Add Game se add karo.")
+                }
             }
         ),
         // Gaming session & reactions (manual triggers)

@@ -9,15 +9,21 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.4.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.4.0-public.apk](https://drive.google.com/file/d/1pfbkOQ1qDgKkRicZqUG_tuDRMdRziwju/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.4.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.4.0)
-- **APK SHA-256:** `19c56cb10e635c052587d18181b4aa0e49ba17d903d67009bc83a84c000b68ce`
+- **Signed APK (`v3.5.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.5.0-public.apk](https://drive.google.com/file/d/10WHWqXFs16PS0oxSMTI5amGYAvGUJdd4/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.5.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.5.0)
+- **APK SHA-256:** `51d023952f95d9d3efe5af19c941c5a5745b00ed8e98f1a6d6b3d96f127bccc3`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Core Stability, 3D Anti-Flap Fix, Full Voice Control & Creator Fix (`v3.5.0`):**
+  - **Fixed 3D Mika ON/OFF blinking bug:** raised `EliteUltron` own-app PSS ceiling (`190 MB` → `310 MB`), synchronized `EliteUltron` RAM guard with `UltronEngine.notifyExternal3dPause()`, added **30s re-enable cooldown + temp/RAM hysteresis**, added transient system-overlay filter + **4s game-exit debounce** in `DeviceSensorBridge`, switched `FloatingMikaController` to `LOAD_DEFAULT` + `onRenderProcessGone` recovery + screen-bounds clamping, and moved `inMikaStudio` gating to `ON_STOP`/`ON_START`.
+  - **Fixed developer attribution:** deterministic offline answer in `MikaBrain`, `MikaCommandRegistry`, `brain.js`, `config.json`, and explicit `MikaAiClient` system prompt now always credit **Harshit Kesarwani** (never phone OEM brands).
+  - **Full voice & AI control while gaming:** `aiResult.commandId` now executes in both `SidebarOverlayService` and `MikaScreen` (with risky-action confirmation), plus 20+ new commands (call silencer, call prompt, brightness %, brightness lock, 60/90 Hz, inline Wi-Fi/Data/SIM/BT panels, Net Guard, themes, language, Mika size/lock, bubble, sidebar open/close, library game launch, notes/gallery/timers, full status, safe offline math).
+  - **Smart Refresh Rate & Network panels (`SystemControlHelper`):** applies preferred refresh rate to Mika's own window immediately, supports optional one-time ADB `WRITE_SECURE_SETTINGS` direct global Hz (no root required, clearly documented in Display tab), and opens Android 10+ inline Quick Panels (`Settings.Panel`) for Wi-Fi / Mobile Internet.
+  - Verified with `MikaV35CoreTest` (**18/18 unit tests**, **0 lint errors**).
 - **Working 8 Brand Themes (`v3.4.0`):**
   - Replaced hardcoded neon-green chrome with a live animated **`ThemePalette`** (`LocalThemePalette`, 260 ms smooth crossfade) wired across **Home, Setup, Performance tabs, Sidebar, Sheets, Mika Studio, and floating overlays** (bubble, 3D bar, mini stats pill, mistouch unlock pill, call prompt).
   - Every theme (**Dark, OLED, Slate, HyperOS, Motorsport, Mecha Orange, ROG Crimson, Pixel Mono**) transforms primary/secondary accents, background gradients, card/panel/tile surfaces, tinted hairline borders, button `onPrimary` contrast, centerpiece cubes, and corner geometry — with **chamfered cut-corners** on Mecha Orange and ROG Crimson.
@@ -139,7 +145,7 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — 13/13 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
+- Unit tests (`gradle testDebugUnitTest` — 18/18 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `MikaV35CoreTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
 - Android Lint (`gradle lintDebug`)
 - R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
 - JavaScript syntax check (`node --check`) on Mika viewer scripts

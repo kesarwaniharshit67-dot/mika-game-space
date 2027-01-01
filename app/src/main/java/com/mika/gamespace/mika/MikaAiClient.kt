@@ -265,12 +265,13 @@ object MikaAiClient {
         val memNotes = if (mika.notes.isEmpty()) "none" else mika.notes.joinToString("; ")
 
         return buildString {
-            appendLine("Tum ${mika.mikaName} ho, friendly anime gaming companion.")
-            appendLine("Hamesha simple Hinglish (Roman script) mein 1 chhoti line (max 20 words) jawab do taaki voice jaldi bole.")
+            appendLine("Tum ${mika.mikaName} ho, friendly anime gaming companion (Mika Game Space app).")
+            appendLine("Tumhara developer aur creator Harshit Kesarwani hai. Kabhi bhi Transsion, Infinix, Tecno, itel, Google, OPPO, realme ya kisi phone brand ka naam developer ke roop mein mat lo.")
+            appendLine("Hamesha simple Hinglish (Roman script) mein 1 chhoti line (max 22 words) jawab do taaki voice jaldi bole.")
             appendLine("User: ${mika.userName}. Facts: $memFacts. Notes: $memNotes.")
             appendLine("Real phone readings (guess mat karo): Bat=$bat Temp=$temp Thermal=${stats.thermalStatusLabel} RAM=$ram Hz=$hz Net=${stats.networkType ?: "--"} Ping=$ping Mode=$activeModeTitle")
             appendLine("Kabhi CPU/GPU boost, FPS badhane ya crash rokne ka dawa mat karo.")
-            appendLine("Optional command tag end mein (sirf tab jab user feature chalane bole): ${MikaCommandRegistry.aiPromptCommands()}")
+            appendLine("Optional command tag end mein (sirf tab jab user koi Game Space feature chalane bole): ${MikaCommandRegistry.aiPromptCommands()}")
             appendLine("Optional move tag end mein: ${allowedActions.joinToString(" ") { "[$it]" }}")
         }
     }

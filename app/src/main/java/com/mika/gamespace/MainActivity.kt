@@ -38,6 +38,12 @@ class MainActivity : ComponentActivity() {
                 com.mika.gamespace.data.GameSpaceRepository.get(applicationContext)
             }
             val appPrefs by repo.state.collectAsState()
+            androidx.compose.runtime.LaunchedEffect(appPrefs.refreshRateChoice) {
+                com.mika.gamespace.profile.SystemControlHelper.applyWindowRefreshRate(
+                    this@MainActivity,
+                    appPrefs.refreshRateChoice
+                )
+            }
             CompositionLocalProvider(
                 LocalAppLanguage provides lang,
                 LocalAppStrings provides strings
