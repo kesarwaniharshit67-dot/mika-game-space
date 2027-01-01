@@ -69,6 +69,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 /**
  * Full-screen touch-blocking overlay for Mistouch Lock + Dimmed Touch-Protection Clock
@@ -93,7 +94,8 @@ class MistouchLockOverlay(
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
-                MikaTheme {
+                val repoPrefs by com.mika.gamespace.data.GameSpaceRepository.get(context).state.collectAsState()
+                MikaTheme(themeOption = repoPrefs.themeOption) {
                     MistouchLockContent(onUnlock = onUnlock)
                 }
             }
@@ -260,9 +262,9 @@ private fun MistouchLockContent(onUnlock: () -> Unit) {
 
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xDD14181E))
-                    .border(1.dp, if (holding) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(24.dp))
+                    .clip(LocalThemePalette.current.shape(24))
+                    .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.88f))
+                    .border(1.dp, if (holding) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(24))
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)

@@ -53,6 +53,7 @@ import com.mika.gamespace.ui.theme.tilePressScale
 import com.mika.gamespace.ultron.MikaNetGuardService
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun NetworkTab(
@@ -81,7 +82,7 @@ fun NetworkTab(
     val linePath = androidx.compose.runtime.remember { Path() }
     val fillPath = androidx.compose.runtime.remember { Path() }
     // Keep neutral cyan for buttons when Pro Gamer red is active so red stays warning/mode-only
-    val btnAccent = if (accent == MikaColors.ModeProGamer) MikaColors.HomeNeonCyan else accent
+    val btnAccent = if (accent == MikaColors.ModeProGamer) com.mika.gamespace.ui.theme.LocalThemePalette.current.secondary else accent
 
     Column(
         modifier = Modifier
@@ -93,9 +94,9 @@ fun NetworkTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -128,7 +129,7 @@ fun NetworkTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(144.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(LocalThemePalette.current.shape(14))
                     .background(Color(0x5512161B)),
                 contentAlignment = Alignment.Center
             ) {
@@ -254,13 +255,13 @@ fun NetworkTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
                 .border(
                     1.dp,
                     if (netGuardState.isActive) MikaColors.StatusGoodGreen.copy(alpha = 0.65f)
-                    else MikaColors.CardBorderSubtle,
-                    RoundedCornerShape(22.dp)
+                    else LocalThemePalette.current.cardBorder,
+                    LocalThemePalette.current.shape(22)
                 )
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -280,9 +281,9 @@ fun NetworkTab(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(LocalThemePalette.current.shape(10))
                     .background(Color(0x26F59E0B))
-                    .border(0.8.dp, MikaColors.StatusWarnAmber.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .border(0.8.dp, MikaColors.StatusWarnAmber.copy(alpha = 0.45f), LocalThemePalette.current.shape(10))
                     .padding(horizontal = 10.dp, vertical = 7.dp)
             )
             Row(
@@ -391,9 +392,9 @@ private fun NetworkShortcutButton(
     Row(
         modifier = modifier
             .tilePressScale(reduceEffects = reduceEffects)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MikaColors.CardSurface)
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+            .clip(LocalThemePalette.current.shape(18))
+            .background(LocalThemePalette.current.cardSurface)
+            .border(1.dp, accent.copy(alpha = 0.45f), LocalThemePalette.current.shape(18))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -34,11 +34,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val lang by AppLanguageStore.language.collectAsState()
             val strings = AppLanguageStore.stringsFor(lang)
+            val repo = androidx.compose.runtime.remember {
+                com.mika.gamespace.data.GameSpaceRepository.get(applicationContext)
+            }
+            val appPrefs by repo.state.collectAsState()
             CompositionLocalProvider(
                 LocalAppLanguage provides lang,
                 LocalAppStrings provides strings
             ) {
-                MikaTheme {
+                MikaTheme(themeOption = appPrefs.themeOption) {
                     MikaGameSpaceApp(
                         pendingOverlayAction = pendingOverlayAction,
                         onConsumeOverlayAction = { pendingOverlayAction.value = null }

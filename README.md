@@ -9,15 +9,20 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Free — Public Link, No Permission Needed)
 
-- **Signed APK (`v3.3.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.3.0-public.apk](https://drive.google.com/file/d/1gpWlld2vVDOmGlizJvE3EB0uxVQBElFm/view?usp=drivesdk)
-- **Releases page:** [GitHub Releases (`v3.3.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.3.0)
-- **APK SHA-256:** `e3bdf9e4b417bc8870a5d401125d7c668b8ba0291cbaed470a98645fb055285d`
+- **Signed APK (`v3.4.0`, Android 8.0+, 43 MB):** [Download MikaGameSpace-v3.4.0-public.apk](https://drive.google.com/file/d/1pfbkOQ1qDgKkRicZqUG_tuDRMdRziwju/view?usp=drivesdk)
+- **Releases page:** [GitHub Releases (`v3.4.0`)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/tag/v3.4.0)
+- **APK SHA-256:** `19c56cb10e635c052587d18181b4aa0e49ba17d903d67009bc83a84c000b68ce`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
 
 ---
 
 ## Features
 
+- **Working 8 Brand Themes (`v3.4.0`):**
+  - Replaced hardcoded neon-green chrome with a live animated **`ThemePalette`** (`LocalThemePalette`, 260 ms smooth crossfade) wired across **Home, Setup, Performance tabs, Sidebar, Sheets, Mika Studio, and floating overlays** (bubble, 3D bar, mini stats pill, mistouch unlock pill, call prompt).
+  - Every theme (**Dark, OLED, Slate, HyperOS, Motorsport, Mecha Orange, ROG Crimson, Pixel Mono**) transforms primary/secondary accents, background gradients, card/panel/tile surfaces, tinted hairline borders, button `onPrimary` contrast, centerpiece cubes, and corner geometry — with **chamfered cut-corners** on Mecha Orange and ROG Crimson.
+  - Gaming mode accents remain distinct (Power Saving = blue, Balanced = teal, Pro Gamer = red), keeping red strictly for Pro Gamer mode and real warnings.
+  - Verified with `ThemePaletteTest` (**13/13 unit tests**, **0 lint errors**).
 - **Multi-Language System, Transparent Feedback & Stability (`v3.3.0`):**
   - Instant runtime language switcher (**Hinglish / English / हिन्दी**) in Setup, Home Menu, and Sidebar Me tab (zero restart needed).
   - Public **Feedback & Bug Report** sheet (GitHub Issue templates, Share, Copy) with full preview of optional non-personal device info and optional redacted crash log — **never uploaded silently**.
@@ -134,7 +139,7 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — 10/10 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest` & `Phase4WatcherTest`)
+- Unit tests (`gradle testDebugUnitTest` — 13/13 passing: `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
 - Android Lint (`gradle lintDebug`)
 - R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
 - JavaScript syntax check (`node --check`) on Mika viewer scripts

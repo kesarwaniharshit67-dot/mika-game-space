@@ -1,12 +1,23 @@
 package com.mika.gamespace.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.state.GamingMode
@@ -15,8 +26,8 @@ object MikaColors {
     val BgTop = Color(0xFF1D2126)
     val BgMid = Color(0xFF14161A)
     val BgBottom = Color(0xFF0E1013)
-    val BgOled = Color(0xFF040507)
-    val BgSlate = Color(0xFF1A2029)
+    val BgOled = Color(0xFF000000)
+    val BgSlate = Color(0xFF1A2330)
 
     val CardSurface = Color(0xCC2A2F36)
     val CardSurfaceSoft = Color(0x99252A31)
@@ -48,6 +59,187 @@ object MikaColors {
     val StatusWarnAmber = Color(0xFFF59E0B)
     val ArcTrack = Color(0x38FFFFFF)
 }
+
+/**
+ * Full dynamic visual palette for each of the 8 brand themes.
+ * Every theme drives primary accent, secondary highlight, background gradient,
+ * card/panel/tile surfaces, tinted hairline borders, on-accent text contrast,
+ * and corner geometry (rounded vs chamfered cut-corners).
+ */
+@Immutable
+data class ThemePalette(
+    val option: AppThemeOption,
+    val primary: Color,
+    val primaryDark: Color,
+    val primaryGlow: Color,
+    val secondary: Color,
+    val onPrimary: Color,
+    val bgTop: Color,
+    val bgMid: Color,
+    val bgBottom: Color,
+    val cardSurface: Color,
+    val cardSolid: Color,
+    val cardBorder: Color,
+    val panelSurface: Color,
+    val tileSurface: Color,
+    val cornerDp: Int,
+    val chamfered: Boolean
+) {
+    fun shape(radiusDp: Int = cornerDp): Shape =
+        if (chamfered) CutCornerShape(radiusDp.dp) else RoundedCornerShape(radiusDp.dp)
+
+    fun pillShape(): Shape =
+        if (chamfered) CutCornerShape(8.dp) else RoundedCornerShape(999.dp)
+}
+
+fun AppThemeOption.palette(): ThemePalette = when (this) {
+    AppThemeOption.DARK -> ThemePalette(
+        option = this,
+        primary = Color(0xFF00E639),
+        primaryDark = Color(0xFF00A82A),
+        primaryGlow = Color(0x6600FF4D),
+        secondary = Color(0xFF00D1FF),
+        onPrimary = Color(0xFF041708),
+        bgTop = Color(0xFF1D2228),
+        bgMid = Color(0xFF14161A),
+        bgBottom = Color(0xFF0D0F12),
+        cardSurface = Color(0xCC252B33),
+        cardSolid = Color(0xFF1E232A),
+        cardBorder = Color(0x2AFFFFFF),
+        panelSurface = Color(0xE6111418),
+        tileSurface = Color(0x88242A32),
+        cornerDp = 18,
+        chamfered = false
+    )
+    AppThemeOption.OLED -> ThemePalette(
+        option = this,
+        primary = Color(0xFF00F0FF),
+        primaryDark = Color(0xFF009FB8),
+        primaryGlow = Color(0x6600F0FF),
+        secondary = Color(0xFF38BDF8),
+        onPrimary = Color(0xFF021116),
+        bgTop = Color(0xFF05090D),
+        bgMid = Color(0xFF000000),
+        bgBottom = Color(0xFF000000),
+        cardSurface = Color(0xCC0A0F14),
+        cardSolid = Color(0xFF0B1016),
+        cardBorder = Color(0x4000F0FF),
+        panelSurface = Color(0xF0030507),
+        tileSurface = Color(0x990D141C),
+        cornerDp = 18,
+        chamfered = false
+    )
+    AppThemeOption.SLATE -> ThemePalette(
+        option = this,
+        primary = Color(0xFF38BDF8),
+        primaryDark = Color(0xFF0284C7),
+        primaryGlow = Color(0x6638BDF8),
+        secondary = Color(0xFF818CF8),
+        onPrimary = Color(0xFF051524),
+        bgTop = Color(0xFF28364A),
+        bgMid = Color(0xFF1B2533),
+        bgBottom = Color(0xFF101722),
+        cardSurface = Color(0xCC273548),
+        cardSolid = Color(0xFF222E3F),
+        cardBorder = Color(0x407DD3FC),
+        panelSurface = Color(0xE6141C27),
+        tileSurface = Color(0x882B3A4E),
+        cornerDp = 18,
+        chamfered = false
+    )
+    AppThemeOption.HYPER_BLUE -> ThemePalette(
+        option = this,
+        primary = Color(0xFF4DA3FF),
+        primaryDark = Color(0xFF1D62D6),
+        primaryGlow = Color(0x664DA3FF),
+        secondary = Color(0xFF38E8FF),
+        onPrimary = Color(0xFF041022),
+        bgTop = Color(0xFF132746),
+        bgMid = Color(0xFF0C182D),
+        bgBottom = Color(0xFF060C18),
+        cardSurface = Color(0xCC162947),
+        cardSolid = Color(0xFF14223B),
+        cardBorder = Color(0x484DA3FF),
+        panelSurface = Color(0xE80A1426),
+        tileSurface = Color(0x881B3154),
+        cornerDp = 22,
+        chamfered = false
+    )
+    AppThemeOption.MOTORSPORT_GOLD -> ThemePalette(
+        option = this,
+        primary = Color(0xFFFFC400),
+        primaryDark = Color(0xFFB38600),
+        primaryGlow = Color(0x66FFC400),
+        secondary = Color(0xFFFFE566),
+        onPrimary = Color(0xFF181100),
+        bgTop = Color(0xFF33280E),
+        bgMid = Color(0xFF1D1709),
+        bgBottom = Color(0xFF0E0B05),
+        cardSurface = Color(0xCC2A2210),
+        cardSolid = Color(0xFF231C0E),
+        cardBorder = Color(0x4DFFCA28),
+        panelSurface = Color(0xE8161209),
+        tileSurface = Color(0x88332914),
+        cornerDp = 12,
+        chamfered = false
+    )
+    AppThemeOption.MECHA_ORANGE -> ThemePalette(
+        option = this,
+        primary = Color(0xFFFF7A00),
+        primaryDark = Color(0xFFC45200),
+        primaryGlow = Color(0x66FF7A00),
+        secondary = Color(0xFFFFB732),
+        onPrimary = Color(0xFF1A0A00),
+        bgTop = Color(0xFF361E0F),
+        bgMid = Color(0xFF1E120B),
+        bgBottom = Color(0xFF0F0906),
+        cardSurface = Color(0xCC2C1C12),
+        cardSolid = Color(0xFF251710),
+        cardBorder = Color(0x55FF8826),
+        panelSurface = Color(0xE8170F0A),
+        tileSurface = Color(0x88362216),
+        cornerDp = 12,
+        chamfered = true
+    )
+    AppThemeOption.ROG_CRIMSON -> ThemePalette(
+        option = this,
+        primary = Color(0xFFFF2D55),
+        primaryDark = Color(0xFFB81234),
+        primaryGlow = Color(0x66FF2D55),
+        secondary = Color(0xFFFF7096),
+        onPrimary = Color(0xFFFFFFFF),
+        bgTop = Color(0xFF380F1E),
+        bgMid = Color(0xFF1E0A12),
+        bgBottom = Color(0xFF0E0509),
+        cardSurface = Color(0xCC2C111B),
+        cardSolid = Color(0xFF240F17),
+        cardBorder = Color(0x55FF2D55),
+        panelSurface = Color(0xE817090F),
+        tileSurface = Color(0x88361522),
+        cornerDp = 10,
+        chamfered = true
+    )
+    AppThemeOption.PIXEL_MONO -> ThemePalette(
+        option = this,
+        primary = Color(0xFFE5E7EB),
+        primaryDark = Color(0xFF9CA3AF),
+        primaryGlow = Color(0x55E5E7EB),
+        secondary = Color(0xFF8AB4F8),
+        onPrimary = Color(0xFF0D1014),
+        bgTop = Color(0xFF20242A),
+        bgMid = Color(0xFF14161A),
+        bgBottom = Color(0xFF0B0D10),
+        cardSurface = Color(0xCC1E2228),
+        cardSolid = Color(0xFF1A1E24),
+        cardBorder = Color(0x38E5E7EB),
+        panelSurface = Color(0xEA121418),
+        tileSurface = Color(0x88242830),
+        cornerDp = 16,
+        chamfered = false
+    )
+}
+
+val LocalThemePalette = staticCompositionLocalOf { AppThemeOption.DARK.palette() }
 
 fun GamingMode.accentColor(): Color = when (this) {
     GamingMode.POWER_SAVING -> MikaColors.ModePowerSaving
@@ -88,43 +280,14 @@ fun ramStatusColor(freeMb: Long?, totalMb: Long?, isLowMemory: Boolean): Color {
     }
 }
 
-fun AppThemeOption.backgroundColors(): Triple<Color, Color, Color> = when (this) {
-    AppThemeOption.DARK -> Triple(MikaColors.BgTop, MikaColors.BgMid, MikaColors.BgBottom)
-    AppThemeOption.OLED -> Triple(Color(0xFF0A0C0F), MikaColors.BgOled, MikaColors.BgOled)
-    AppThemeOption.SLATE -> Triple(Color(0xFF242D38), MikaColors.BgSlate, Color(0xFF10151C))
-    AppThemeOption.HYPER_BLUE -> Triple(Color(0xFF1A2230), Color(0xFF111620), Color(0xFF090C12))
-    AppThemeOption.MOTORSPORT_GOLD -> Triple(Color(0xFF232016), Color(0xFF161511), Color(0xFF0C0B09))
-    AppThemeOption.MECHA_ORANGE -> Triple(Color(0xFF201A15), Color(0xFF131110), Color(0xFF0A0908))
-    AppThemeOption.ROG_CRIMSON -> Triple(Color(0xFF241319), Color(0xFF140B0E), Color(0xFF0A0608))
-    AppThemeOption.PIXEL_MONO -> Triple(Color(0xFF1D2024), Color(0xFF141619), Color(0xFF0D0F12))
+fun AppThemeOption.backgroundColors(): Triple<Color, Color, Color> {
+    val p = palette()
+    return Triple(p.bgTop, p.bgMid, p.bgBottom)
 }
 
-fun AppThemeOption.brandAccent(): Color = when (this) {
-    AppThemeOption.DARK -> MikaColors.HomeNeonGreen
-    AppThemeOption.OLED -> MikaColors.HomeNeonCyan
-    AppThemeOption.SLATE -> Color(0xFF38BDF8)
-    AppThemeOption.HYPER_BLUE -> Color(0xFF38BDF8)
-    AppThemeOption.MOTORSPORT_GOLD -> Color(0xFFF5B800)
-    AppThemeOption.MECHA_ORANGE -> Color(0xFFF59E0B)
-    AppThemeOption.ROG_CRIMSON -> Color(0xFFFF3355)
-    AppThemeOption.PIXEL_MONO -> Color(0xFF8AB4F8)
-}
+fun AppThemeOption.brandAccent(): Color = palette().primary
 
-fun AppThemeOption.usesChamferCorners(): Boolean = this == AppThemeOption.MECHA_ORANGE
-
-private val MikaDarkColorScheme = darkColorScheme(
-    primary = MikaColors.HomeNeonGreen,
-    onPrimary = Color(0xFF061509),
-    secondary = MikaColors.ModeBalanced,
-    onSecondary = Color.White,
-    background = MikaColors.BgBottom,
-    onBackground = MikaColors.TextPrimary,
-    surface = MikaColors.CardSurfaceSolid,
-    onSurface = MikaColors.TextPrimary,
-    surfaceVariant = Color(0xFF2B3139),
-    onSurfaceVariant = MikaColors.TextSecondary,
-    error = MikaColors.ModeProGamer
-)
+fun AppThemeOption.usesChamferCorners(): Boolean = palette().chamfered
 
 private val MikaTypography = Typography(
     displaySmall = TextStyle(
@@ -180,10 +343,62 @@ private val MikaTypography = Typography(
 )
 
 @Composable
-fun MikaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = MikaDarkColorScheme,
-        typography = MikaTypography,
-        content = content
+fun MikaTheme(
+    themeOption: AppThemeOption = AppThemeOption.DARK,
+    reduceEffects: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val target = themeOption.palette()
+    val spec = if (reduceEffects) snap<Color>() else tween<Color>(durationMillis = 260)
+
+    val primary by animateColorAsState(target.primary, spec, label = "themePrimary")
+    val primaryDark by animateColorAsState(target.primaryDark, spec, label = "themePrimaryDark")
+    val primaryGlow by animateColorAsState(target.primaryGlow, spec, label = "themePrimaryGlow")
+    val secondary by animateColorAsState(target.secondary, spec, label = "themeSecondary")
+    val bgTop by animateColorAsState(target.bgTop, spec, label = "themeBgTop")
+    val bgMid by animateColorAsState(target.bgMid, spec, label = "themeBgMid")
+    val bgBottom by animateColorAsState(target.bgBottom, spec, label = "themeBgBottom")
+    val cardSurface by animateColorAsState(target.cardSurface, spec, label = "themeCardSurface")
+    val cardSolid by animateColorAsState(target.cardSolid, spec, label = "themeCardSolid")
+    val cardBorder by animateColorAsState(target.cardBorder, spec, label = "themeCardBorder")
+    val panelSurface by animateColorAsState(target.panelSurface, spec, label = "themePanelSurface")
+    val tileSurface by animateColorAsState(target.tileSurface, spec, label = "themeTileSurface")
+
+    val livePalette = target.copy(
+        primary = primary,
+        primaryDark = primaryDark,
+        primaryGlow = primaryGlow,
+        secondary = secondary,
+        bgTop = bgTop,
+        bgMid = bgMid,
+        bgBottom = bgBottom,
+        cardSurface = cardSurface,
+        cardSolid = cardSolid,
+        cardBorder = cardBorder,
+        panelSurface = panelSurface,
+        tileSurface = tileSurface
     )
+
+    val colorScheme = darkColorScheme(
+        primary = primary,
+        onPrimary = target.onPrimary,
+        secondary = secondary,
+        onSecondary = Color.White,
+        background = bgBottom,
+        onBackground = MikaColors.TextPrimary,
+        surface = cardSolid,
+        onSurface = MikaColors.TextPrimary,
+        surfaceVariant = cardSurface,
+        onSurfaceVariant = MikaColors.TextSecondary,
+        outline = cardBorder,
+        error = MikaColors.ModeProGamer
+    )
+
+    CompositionLocalProvider(LocalThemePalette provides livePalette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = MikaTypography,
+            content = content
+        )
+    }
 }

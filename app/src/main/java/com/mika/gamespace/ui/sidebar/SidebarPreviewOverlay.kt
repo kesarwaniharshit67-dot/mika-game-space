@@ -173,23 +173,24 @@ fun SidebarOverlayPanelContent(
             )
         }
 
+        val panelTp = com.mika.gamespace.ui.theme.LocalThemePalette.current
         val panel: @Composable () -> Unit = {
             Column(
                 modifier = Modifier
                     .widthIn(min = 248.dp, max = 278.dp)
                     .shadow(
                         elevation = if (state.reduceEffects) 0.dp else 18.dp,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = panelTp.shape(22),
                         ambientColor = accent.copy(alpha = 0.28f),
                         spotColor = accent.copy(alpha = 0.35f)
                     )
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(MikaColors.PanelSurface.copy(alpha = panelAlpha))
+                    .clip(panelTp.shape(22))
+                    .background(panelTp.panelSurface.copy(alpha = panelAlpha))
                     .neonSheenSweep(progress = openSheen.value, color = accent, alpha = 0.22f)
                     .border(
                         width = 1.dp,
-                        color = accent.copy(alpha = 0.44f),
-                        shape = RoundedCornerShape(22.dp)
+                        color = accent.copy(alpha = 0.48f),
+                        shape = panelTp.shape(22)
                     )
                     .verticalScroll(rememberScrollState())
                     .pointerInput(isLeft) {

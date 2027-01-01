@@ -48,6 +48,7 @@ import com.mika.gamespace.ui.theme.MikaColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun SessionLogsSheetContent(
@@ -94,7 +95,7 @@ fun SessionLogsSheetContent(
         if (estimatedSocLoadPct >= 0) {
             Text(
                 text = "Estimated load (thermal + current proxy): $estimatedSocLoadPct%",
-                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.HomeNeonCyan)
+                style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.secondary)
             )
         }
 
@@ -127,9 +128,9 @@ fun SessionLogsSheetContent(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSel) MikaColors.HomeNeonGreen.copy(alpha = 0.16f) else Color(0xFF1A1E24))
-                            .border(1.dp, if (isSel) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
+                            .background(if (isSel) LocalThemePalette.current.primary.copy(alpha = 0.16f) else LocalThemePalette.current.tileSurface)
+                            .border(1.dp, if (isSel) LocalThemePalette.current.primary else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(10))
                             .clickable { selectedLogId = log.id }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
@@ -139,7 +140,7 @@ fun SessionLogsSheetContent(
                             text = "${log.gameLabel.take(8)}\n$timeStr",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
-                                color = if (isSel) MikaColors.HomeNeonGreen else MikaColors.TextSecondary
+                                color = if (isSel) LocalThemePalette.current.primary else MikaColors.TextSecondary
                             ),
                             maxLines = 2
                         )
@@ -152,7 +153,7 @@ fun SessionLogsSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(LocalThemePalette.current.shape(12))
                 .background(Color(0x661A1E24))
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -191,9 +192,9 @@ fun SessionLogsSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF1A1E24))
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                .clip(LocalThemePalette.current.shape(16))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                 .padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -239,9 +240,9 @@ fun SessionLogsSheetContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF1A1E24))
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                .clip(LocalThemePalette.current.shape(16))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -280,9 +281,9 @@ private fun TelemetryLineChart(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF1A1E24))
-            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+            .clip(LocalThemePalette.current.shape(16))
+            .background(LocalThemePalette.current.tileSurface)
+            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {

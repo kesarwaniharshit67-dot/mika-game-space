@@ -96,12 +96,14 @@ import com.mika.gamespace.ui.components.LazyAppIcon
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.state.GamingMode
 import com.mika.gamespace.ui.state.Phase1UiState
+import com.mika.gamespace.ui.theme.LocalThemePalette
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.accentColor
 import com.mika.gamespace.ui.theme.backgroundColors
 import com.mika.gamespace.ui.theme.brandAccent
 import com.mika.gamespace.ui.theme.neonSheenSweep
+import com.mika.gamespace.ui.theme.palette
 import com.mika.gamespace.ui.theme.tilePressScale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,18 +151,19 @@ fun HomeScreen(
     var showMenuSheet by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
 
-    val (bgTop, bgMid, bgBottom) = state.themeOption.backgroundColors()
+    val tp = LocalThemePalette.current
     val shouldAnimateArt = isResumed && !state.reduceEffects && !state.isSidebarOpen
     val playedMinutes = selectedGame?.let { playTimeMinutes?.get(it.packageName) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(bgTop, bgMid, bgBottom)))
+            .background(Brush.verticalGradient(listOf(tp.bgTop, tp.bgMid, tp.bgBottom)))
     ) {
         NeonGlassCubesArt(
             animate = shouldAnimateArt,
-            accentGlow = MikaColors.HomeNeonGreen,
+            accentGlow = tp.primary,
+            secondaryGlow = tp.secondary,
             selectionPulseKey = selectedGame?.packageName,
             modifier = Modifier
                 .fillMaxSize()
@@ -207,7 +210,7 @@ fun HomeScreen(
             ModalBottomSheet(
                 onDismissRequest = { showMenuSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = tp.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 HomeMenuSheetContent(
@@ -273,7 +276,7 @@ fun HomeScreen(
             ModalBottomSheet(
                 onDismissRequest = { showMoreSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = tp.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 PerGameMoreSheetContent(
@@ -335,21 +338,22 @@ private fun HomePortraitLayout(
             }
 
             val str = LocalAppStrings.current
+            val tp = LocalThemePalette.current
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (overlayRunning) MikaColors.HomeNeonGreen.copy(alpha = 0.16f) else Color(0x55222830))
+                    .clip(tp.shape(12))
+                    .background(if (overlayRunning) tp.primary.copy(alpha = 0.16f) else tp.cardSurface.copy(alpha = 0.72f))
                     .border(
                         1.dp,
-                        if (overlayRunning) MikaColors.HomeNeonGreen.copy(alpha = 0.6f) else MikaColors.CardBorderSubtle,
-                        RoundedCornerShape(12.dp)
+                        if (overlayRunning) tp.primary.copy(alpha = 0.65f) else tp.cardBorder,
+                        tp.shape(12)
                     )
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = if (overlayRunning) str.overlayActive else "v${BuildConfig.VERSION_NAME} • Live",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (overlayRunning) MikaColors.HomeNeonGreen else MikaColors.TextSecondary
+                    color = if (overlayRunning) tp.primary else MikaColors.TextSecondary
                 )
             }
         }
@@ -368,6 +372,7 @@ private fun HomePortraitLayout(
         Spacer(modifier = Modifier.height(22.dp))
 
         val homeStr = LocalAppStrings.current
+        val homeTp = LocalThemePalette.current
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -403,7 +408,7 @@ private fun HomePortraitLayout(
                         if (selectedGame != null && !hasUsageAccess) {
                             Text(
                                 text = homeStr.allowUsageHint,
-                                style = MaterialTheme.typography.bodySmall.copy(color = MikaColors.HomeNeonGreen),
+                                style = MaterialTheme.typography.bodySmall.copy(color = homeTp.primary),
                                 modifier = Modifier.clickable(onClick = onRequestUsageAccess)
                             )
                         } else {
@@ -472,9 +477,9 @@ private fun HomeLandscapeLayout(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (overlayRunning) "Overlay active" else "v3.0 • Live",
+                    text = if (overlayRunning) "Overlay active" else "v${BuildConfig.VERSION_NAME} • Live",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (overlayRunning) MikaColors.HomeNeonGreen else MikaColors.TextSecondary
+                    color = if (overlayRunning) LocalThemePalette.current.primary else MikaColors.TextSecondary
                 )
             }
 
@@ -552,7 +557,7 @@ private fun GameIconRow(
             modifier = Modifier
                 .size(46.dp)
                 .tilePressScale(reduceEffects = reduceEffects)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(LocalThemePalette.current.shape(13))
                 .background(Brush.linearGradient(listOf(Color(0xFF39D353), Color(0xFF1DB93C))))
                 .clickable(onClick = onAllGamesClick),
             contentAlignment = Alignment.Center
@@ -565,6 +570,7 @@ private fun GameIconRow(
             )
         }
 
+        val rowTp = LocalThemePalette.current
         if (games.isEmpty()) {
             // Clean empty slot placeholder when user hasn't added any game yet
             Box(
@@ -576,20 +582,20 @@ private fun GameIconRow(
                     }
                     .shadow(
                         elevation = if (reduceEffects) 0.dp else 14.dp,
-                        shape = RoundedCornerShape(15.dp),
-                        ambientColor = MikaColors.HomeNeonGreenGlow,
-                        spotColor = MikaColors.HomeNeonGreen
+                        shape = rowTp.shape(15),
+                        ambientColor = rowTp.primaryGlow,
+                        spotColor = rowTp.primary
                     )
-                    .clip(RoundedCornerShape(15.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF202A28), Color(0xFF14181E))))
-                    .border(2.dp, MikaColors.HomeNeonGreen, RoundedCornerShape(15.dp))
+                    .clip(rowTp.shape(15))
+                    .background(Brush.linearGradient(listOf(rowTp.cardSolid, rowTp.bgBottom)))
+                    .border(2.dp, rowTp.primary, rowTp.shape(15))
                     .clickable(onClick = onAddClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ViewInAr,
                     contentDescription = "Add your first game",
-                    tint = MikaColors.HomeNeonGreen,
+                    tint = rowTp.primary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -597,7 +603,7 @@ private fun GameIconRow(
             games.forEach { game ->
                 val selected = game.packageName == selectedPackage
                 val borderColor by animateColorAsState(
-                    targetValue = if (selected) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle,
+                    targetValue = if (selected) rowTp.primary else rowTp.cardBorder,
                     animationSpec = MikaMotion.accentCrossfadeSpec(reduceEffects),
                     label = "gameBorder_${game.packageName}"
                 )
@@ -616,13 +622,13 @@ private fun GameIconRow(
                         }
                         .shadow(
                             elevation = if (selected && !reduceEffects) 14.dp else 0.dp,
-                            shape = RoundedCornerShape(15.dp),
-                            ambientColor = MikaColors.HomeNeonGreenGlow,
-                            spotColor = MikaColors.HomeNeonGreen
+                            shape = rowTp.shape(15),
+                            ambientColor = rowTp.primaryGlow,
+                            spotColor = rowTp.primary
                         )
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Color(0xFF1A1F24))
-                        .border(if (selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(15.dp))
+                        .clip(rowTp.shape(15))
+                        .background(rowTp.cardSolid)
+                        .border(if (selected) 2.dp else 1.dp, borderColor, rowTp.shape(15))
                         .clickable { onGameClick(game.packageName) }
                         .padding(3.dp),
                     contentAlignment = Alignment.Center
@@ -640,9 +646,9 @@ private fun GameIconRow(
             modifier = Modifier
                 .size(46.dp)
                 .tilePressScale(reduceEffects = reduceEffects)
-                .clip(RoundedCornerShape(13.dp))
-                .background(Color(0xBB4B525B))
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(13.dp))
+                .clip(rowTp.shape(13))
+                .background(rowTp.cardSurface)
+                .border(1.dp, rowTp.cardBorder, rowTp.shape(13))
                 .clickable(onClick = onAddClick),
             contentAlignment = Alignment.Center
         ) {
@@ -661,13 +667,14 @@ private fun RoundMoreButton(
     reduceEffects: Boolean,
     onClick: () -> Unit
 ) {
+    val tp = LocalThemePalette.current
     Box(
         modifier = Modifier
             .size(46.dp)
             .tilePressScale(reduceEffects = reduceEffects)
             .clip(CircleShape)
-            .background(Color(0xB359626E))
-            .border(1.dp, MikaColors.CardBorderSubtle, CircleShape)
+            .background(tp.cardSurface)
+            .border(1.dp, tp.cardBorder, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -688,6 +695,7 @@ private fun BottomActionBar(
     onOpenPerformance: () -> Unit,
     onLaunchClick: () -> Unit
 ) {
+    val tp = LocalThemePalette.current
     val sheenProgress = if (animateSheen) {
         val tr = rememberInfiniteTransition(label = "launchSheen")
         tr.animateFloat(
@@ -710,7 +718,7 @@ private fun BottomActionBar(
             modifier = Modifier
                 .width(96.dp)
                 .tilePressScale(reduceEffects = reduceEffects)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(tp.shape(16))
                 .clickable(onClick = onOpenPerformance)
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -742,14 +750,14 @@ private fun BottomActionBar(
                 .tilePressScale(reduceEffects = reduceEffects, pressedScale = 0.96f)
                 .shadow(
                     elevation = if (reduceEffects) 0.dp else 16.dp,
-                    shape = RoundedCornerShape(18.dp),
-                    ambientColor = MikaColors.HomeNeonGreenGlow,
-                    spotColor = MikaColors.HomeNeonGreen
+                    shape = tp.shape(),
+                    ambientColor = tp.primaryGlow,
+                    spotColor = tp.primary
                 )
-                .clip(RoundedCornerShape(18.dp))
+                .clip(tp.shape())
                 .background(
                     Brush.horizontalGradient(
-                        listOf(MikaColors.HomeNeonGreenDark, MikaColors.HomeNeonGreen, Color(0xFF19F04C))
+                        listOf(tp.primaryDark, tp.primary, tp.secondary)
                     )
                 )
                 .neonSheenSweep(progress = sheenProgress, color = Color.White, alpha = 0.30f)
@@ -759,7 +767,7 @@ private fun BottomActionBar(
             Text(
                 text = launchLabel,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    color = Color.White,
+                    color = tp.onPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -886,9 +894,10 @@ private fun HomeMenuSheetContent(
             )
         }
 
+        val menuTp = LocalThemePalette.current
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Rounded.Language, contentDescription = null, tint = MikaColors.HomeNeonGreen, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Language, contentDescription = null, tint = menuTp.primary, modifier = Modifier.size(16.dp))
             Text(s.languageLabel, style = MaterialTheme.typography.labelMedium, color = MikaColors.TextSecondary)
         }
         Row(
@@ -900,12 +909,12 @@ private fun HomeMenuSheetContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) MikaColors.HomeNeonGreen.copy(alpha = 0.18f) else Color(0xFF1A1E24))
+                        .clip(menuTp.shape(12))
+                        .background(if (selected) menuTp.primary.copy(alpha = 0.18f) else menuTp.cardSurface)
                         .border(
                             1.dp,
-                            if (selected) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle,
-                            RoundedCornerShape(12.dp)
+                            if (selected) menuTp.primary else menuTp.cardBorder,
+                            menuTp.shape(12)
                         )
                         .clickable { AppLanguageStore.set(context, lang) }
                         .padding(vertical = 9.dp),
@@ -914,7 +923,7 @@ private fun HomeMenuSheetContent(
                     Text(
                         text = lang.displayName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) MikaColors.HomeNeonGreen else MikaColors.TextPrimary
+                        color = if (selected) menuTp.primary else MikaColors.TextPrimary
                     )
                 }
             }
@@ -926,35 +935,75 @@ private fun HomeMenuSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             AppThemeOption.entries.forEach { option ->
                 val selected = state.themeOption == option
-                val dot = option.brandAccent()
-                Row(
+                val optPal = option.palette()
+                Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) dot.copy(alpha = 0.18f) else Color(0xFF1A1E24))
+                        .width(104.dp)
+                        .shadow(
+                            elevation = if (selected && !state.reduceEffects) 10.dp else 0.dp,
+                            shape = optPal.shape(12),
+                            ambientColor = optPal.primaryGlow,
+                            spotColor = optPal.primary
+                        )
+                        .clip(optPal.shape(12))
+                        .background(Brush.verticalGradient(listOf(optPal.bgTop, optPal.bgMid, optPal.bgBottom)))
                         .border(
-                            1.dp,
-                            if (selected) dot else MikaColors.CardBorderSubtle,
-                            RoundedCornerShape(12.dp)
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) optPal.primary else optPal.cardBorder,
+                            shape = optPal.shape(12)
                         )
                         .clickable { onSelectTheme(option) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(dot)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .clip(CircleShape)
+                                    .background(optPal.primary)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .clip(CircleShape)
+                                    .background(optPal.secondary)
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = "Selected",
+                                tint = optPal.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = option.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) dot else MikaColors.TextPrimary
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) optPal.primary else MikaColors.TextPrimary
+                        )
+                    )
+                    // Mini bar preview matching button gradient & corner shape
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(optPal.pillShape())
+                            .background(Brush.horizontalGradient(listOf(optPal.primaryDark, optPal.primary, optPal.secondary)))
                     )
                 }
             }
@@ -969,17 +1018,18 @@ private fun MenuOptionRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val tp = LocalThemePalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF1A1E24))
-            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+            .clip(tp.shape(16))
+            .background(tp.cardSurface)
+            .border(1.dp, tp.cardBorder, tp.shape(16))
             .clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MikaColors.HomeNeonGreen, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = tp.primary, modifier = Modifier.size(24.dp))
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
@@ -1023,9 +1073,9 @@ private fun PerGameMoreSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (selected) accent.copy(alpha = 0.14f) else Color(0xFF1A1E24))
-                    .border(1.dp, if (selected) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                    .clip(LocalThemePalette.current.shape(14))
+                    .background(if (selected) accent.copy(alpha = 0.14f) else LocalThemePalette.current.tileSurface)
+                    .border(1.dp, if (selected) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
                     .clickable { onSelectMode(mode) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1049,8 +1099,8 @@ private fun PerGameMoreSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1A1E24))
+                    .clip(LocalThemePalette.current.shape(14))
+                    .background(LocalThemePalette.current.tileSurface)
                     .clickable(onClick = onRemoveClicked)
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically

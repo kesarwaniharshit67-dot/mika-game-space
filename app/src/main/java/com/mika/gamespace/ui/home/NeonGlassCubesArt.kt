@@ -36,7 +36,8 @@ import kotlin.math.sin
 @Composable
 fun NeonGlassCubesArt(
     animate: Boolean,
-    accentGlow: Color = MikaColors.HomeNeonGreen,
+    accentGlow: Color = com.mika.gamespace.ui.theme.LocalThemePalette.current.primary,
+    secondaryGlow: Color = com.mika.gamespace.ui.theme.LocalThemePalette.current.secondary,
     selectionPulseKey: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -115,8 +116,8 @@ fun NeonGlassCubesArt(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    accentGlow.copy(alpha = (0.24f * glowPulse * bloomBoost).coerceAtMost(0.45f)),
-                    MikaColors.HomeNeonCyan.copy(alpha = 0.09f * glowPulse),
+                    accentGlow.copy(alpha = (0.28f * glowPulse * bloomBoost).coerceAtMost(0.48f)),
+                    secondaryGlow.copy(alpha = 0.12f * glowPulse),
                     Color.Transparent
                 ),
                 center = Offset(cx, cy),
@@ -130,7 +131,7 @@ fun NeonGlassCubesArt(
         if (rippleVal > 0.02f) {
             val rProgress = 1f - rippleVal
             drawCircle(
-                color = accentGlow.copy(alpha = rippleVal * 0.38f),
+                color = accentGlow.copy(alpha = rippleVal * 0.42f),
                 radius = minDim * (0.20f + rProgress * 0.34f),
                 center = Offset(cx, cy),
                 style = Stroke(width = (2.2f * rippleVal).dp.toPx())
@@ -148,7 +149,7 @@ fun NeonGlassCubesArt(
             val mx = cx + minDim * ox
             val my = cy + minDim * oy + floatOffset * speed * 1.1f
             drawCircle(
-                color = (if (speed > 0) accentGlow else MikaColors.HomeNeonCyan).copy(alpha = 0.42f * glowPulse),
+                color = (if (speed > 0) accentGlow else secondaryGlow).copy(alpha = 0.46f * glowPulse),
                 radius = 2.2.dp.toPx(),
                 center = Offset(mx, my)
             )
@@ -163,8 +164,8 @@ fun NeonGlassCubesArt(
             radius = minDim * 0.21f,
             tiltRad = 0.24f + driftAngle * 0.6f - rippleVal * 0.10f,
             primaryEdge = accentGlow,
-            secondaryEdge = MikaColors.HomeNeonCyan,
-            glowAlpha = 0.75f * glowPulse,
+            secondaryEdge = secondaryGlow,
+            glowAlpha = 0.78f * glowPulse,
             extendRays = true
         )
 
@@ -176,7 +177,7 @@ fun NeonGlassCubesArt(
             ),
             radius = minDim * (0.29f + rippleVal * 0.018f),
             tiltRad = -0.26f + driftAngle + rippleVal * 0.14f,
-            primaryEdge = MikaColors.HomeNeonCyan,
+            primaryEdge = secondaryGlow,
             secondaryEdge = accentGlow,
             glowAlpha = (1.0f * glowPulse * (1f + rippleVal * 0.2f)).coerceAtMost(1f),
             extendRays = true
@@ -208,8 +209,8 @@ fun NeonGlassCubesArt(
             radius = minDim * 0.075f,
             tiltRad = 0.55f - driftAngle,
             primaryEdge = accentGlow,
-            secondaryEdge = MikaColors.HomeNeonCyan,
-            glowAlpha = 0.55f * glowPulse,
+            secondaryEdge = secondaryGlow,
+            glowAlpha = 0.58f * glowPulse,
             extendRays = false
         )
     }

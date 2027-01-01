@@ -70,6 +70,7 @@ import com.mika.gamespace.ui.state.ToolTileId
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.tilePressScale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun SidebarToolsTab(
@@ -118,9 +119,9 @@ fun SidebarToolsTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(LocalThemePalette.current.shape(10))
                     .background(accent.copy(alpha = 0.14f))
-                    .border(0.8.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                    .border(0.8.dp, accent.copy(alpha = 0.5f), LocalThemePalette.current.shape(10))
                     .clickable { onTileClick(ToolTileId.TIMERS) }
                     .padding(horizontal = 8.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,7 +169,7 @@ fun SidebarToolsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
                             .background(Color(0x66242A32))
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -227,7 +228,7 @@ fun SidebarToolsTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
                 .background(Color(0x88242A32))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -237,7 +238,7 @@ fun SidebarToolsTab(
                 modifier = Modifier
                     .size(34.dp)
                     .tilePressScale(reduceEffects = state.reduceEffects)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(LocalThemePalette.current.shape(10))
                     .background(if (state.brightnessLocked) accent.copy(alpha = 0.25f) else Color.Transparent)
                     .clickable(onClick = onToggleBrightnessLock),
                 contentAlignment = Alignment.Center
@@ -359,7 +360,7 @@ private fun ToolGridTile(
     onClick: () -> Unit
 ) {
     val bg by animateColorAsState(
-        targetValue = if (active) accent.copy(alpha = 0.24f) else MikaColors.TileSurface,
+        targetValue = if (active) accent.copy(alpha = 0.24f) else LocalThemePalette.current.tileSurface,
         animationSpec = MikaMotion.accentCrossfadeSpec(reduceEffects),
         label = "tileBg_${tile.name}"
     )
@@ -380,12 +381,12 @@ private fun ToolGridTile(
         modifier = modifier
             .height(66.dp)
             .tilePressScale(reduceEffects = reduceEffects)
-            .clip(RoundedCornerShape(13.dp))
+            .clip(LocalThemePalette.current.shape(13))
             .background(bg)
             .border(
                 width = if (active) 1.dp else 0.5.dp,
-                color = if (active) accent.copy(alpha = 0.7f) else Color(0x18FFFFFF),
-                shape = RoundedCornerShape(13.dp)
+                color = if (active) accent.copy(alpha = 0.7f) else LocalThemePalette.current.cardBorder.copy(alpha = 0.55f),
+                shape = LocalThemePalette.current.shape(13)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
@@ -435,9 +436,9 @@ private fun MoreLessTile(
         modifier = modifier
             .height(66.dp)
             .tilePressScale(reduceEffects = reduceEffects)
-            .clip(RoundedCornerShape(13.dp))
+            .clip(LocalThemePalette.current.shape(13))
             .background(Color(0x55242A32))
-            .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(13.dp))
+            .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(13))
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

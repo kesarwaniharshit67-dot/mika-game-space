@@ -39,6 +39,7 @@ import com.mika.gamespace.ui.state.HandleSide
 import com.mika.gamespace.ui.state.Phase1UiState
 import com.mika.gamespace.ui.theme.MikaColors
 import kotlin.math.roundToInt
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun ControlsTab(
@@ -79,9 +80,9 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -98,9 +99,9 @@ fun ControlsTab(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(LocalThemePalette.current.shape(14))
                         .background(accent.copy(alpha = 0.18f))
-                        .border(1.dp, accent, RoundedCornerShape(14.dp))
+                        .border(1.dp, accent, LocalThemePalette.current.shape(14))
                         .clickable {
                             if (permissions.hasOverlay) onStartOverlay() else onRequestOverlayPermission()
                         }
@@ -116,9 +117,9 @@ fun ControlsTab(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(LocalThemePalette.current.shape(14))
                             .background(Color(0x553E454E))
-                            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
                             .clickable(onClick = onStopOverlay)
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
@@ -132,9 +133,9 @@ fun ControlsTab(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(LocalThemePalette.current.shape(14))
                             .background(Color(0x553E454E))
-                            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
                             .clickable(onClick = onRequestUsageAccess)
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
@@ -183,9 +184,9 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -205,9 +206,9 @@ fun ControlsTab(
                         val selected = state.handleSide == side
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(LocalThemePalette.current.shape(12))
                                 .background(if (selected) accent.copy(alpha = 0.2f) else Color(0x553E454E))
-                                .border(1.dp, if (selected) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(12.dp))
+                                .border(1.dp, if (selected) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(12))
                                 .clickable { onSelectHandleSide(side) }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
@@ -273,9 +274,9 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -322,9 +323,9 @@ fun ControlsTab(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(LocalThemePalette.current.shape(14))
                     .background(accent.copy(alpha = 0.16f))
-                    .border(1.dp, accent, RoundedCornerShape(14.dp))
+                    .border(1.dp, accent, LocalThemePalette.current.shape(14))
                     .clickable(onClick = onOpenSessionLogs)
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
@@ -346,9 +347,9 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                .clip(LocalThemePalette.current.shape(22))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, accent.copy(alpha = 0.45f), LocalThemePalette.current.shape(22))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -369,9 +370,9 @@ fun ControlsTab(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(LocalThemePalette.current.shape(10))
                         .background(accent.copy(alpha = 0.16f))
-                        .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .border(1.dp, accent.copy(alpha = 0.6f), LocalThemePalette.current.shape(10))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -402,7 +403,7 @@ fun ControlsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
                             .background(Color(0x4410141A))
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -427,9 +428,9 @@ fun ControlsTab(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(LocalThemePalette.current.shape(14))
                         .background(accent.copy(alpha = 0.2f))
-                        .border(1.dp, accent, RoundedCornerShape(14.dp))
+                        .border(1.dp, accent, LocalThemePalette.current.shape(14))
                         .clickable {
                             com.mika.gamespace.data.MikaAutoOptimizer.applyAutoOptimize(context)
                             optTick++
@@ -444,9 +445,9 @@ fun ControlsTab(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(LocalThemePalette.current.shape(14))
                         .background(Color(0x553E454E))
-                        .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                        .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
                         .clickable { showAllChecks = !showAllChecks }
                         .padding(horizontal = 14.dp, vertical = 11.dp),
                     contentAlignment = Alignment.Center
@@ -464,9 +465,9 @@ fun ControlsTab(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(LocalThemePalette.current.shape(18))
                     .background(Color(0x552A2F36))
-                    .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(18.dp))
+                    .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(18))
                     .clickable { PermissionHelper.openBatteryOptimizationSettings(context) }
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -498,9 +499,9 @@ internal fun SettingsToggleCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(MikaColors.CardSurface)
-            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+            .clip(LocalThemePalette.current.shape(22))
+            .background(LocalThemePalette.current.cardSurface)
+            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

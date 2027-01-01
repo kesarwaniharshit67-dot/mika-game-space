@@ -89,6 +89,7 @@ import com.mika.gamespace.ui.theme.brandAccent
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 private enum class RationaleKind {
     OVERLAY,
@@ -816,7 +817,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showAddGameSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 AppPickerSheetContent(
@@ -843,7 +844,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showAllGamesSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 AllGamesSheetContent(
@@ -871,7 +872,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showSessionLogsSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 val brain = remember(context) { com.mika.gamespace.ultron.MikaRuntime.getBrain(context) }
@@ -903,7 +904,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { shortcutSlotPickerIndex = null },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 val existing = prefs.shortcutPackages.getOrNull(slotIndex)
@@ -930,7 +931,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showTimersSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 TimersSheetContent(
@@ -945,7 +946,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showMomentsSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 MyMomentsSheetContent(
@@ -1097,7 +1098,7 @@ fun MikaGameSpaceApp(
             LaunchPulseOverlay(
                 gameLabel = target.label,
                 accent = target.mode.accentColor(),
-                secondaryAccent = prefs.themeOption.brandAccent(),
+                secondaryAccent = LocalThemePalette.current.secondary,
                 onLaunchNow = { executeLaunch(target) },
                 onFinished = { launchingGame = null }
             )
@@ -1110,7 +1111,7 @@ fun MikaGameSpaceApp(
                     feedbackCrashPrefill = null
                 },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = MikaColors.CardSurfaceSolid,
+                containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
                 FeedbackSheetContent(
@@ -1157,7 +1158,7 @@ fun MikaGameSpaceApp(
         ) { data ->
             Snackbar(
                 snackbarData = data,
-                containerColor = Color(0xEE222830),
+                containerColor = LocalThemePalette.current.cardSolid.copy(alpha = 0.94f),
                 contentColor = MikaColors.TextPrimary
             )
         }

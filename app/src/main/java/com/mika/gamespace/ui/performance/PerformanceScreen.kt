@@ -111,7 +111,7 @@ fun PerformanceScreen(
     onToggleSilenceAllNoContacts: (Boolean) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
-    val (bgTop, bgMid, bgBottom) = state.themeOption.backgroundColors()
+    val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
     val accent by animateColorAsState(
         targetValue = state.selectedMode.accentColor(),
         animationSpec = MikaMotion.accentCrossfadeSpec(state.reduceEffects),
@@ -121,7 +121,7 @@ fun PerformanceScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(bgTop, bgMid, bgBottom)))
+            .background(Brush.verticalGradient(listOf(tp.bgTop, tp.bgMid, tp.bgBottom)))
             .safeDrawingPadding()
     ) {
         Row(
@@ -135,8 +135,8 @@ fun PerformanceScreen(
                     .size(44.dp)
                     .tilePressScale(reduceEffects = state.reduceEffects)
                     .clip(CircleShape)
-                    .background(Color(0x994A525C))
-                    .border(1.dp, MikaColors.CardBorderSubtle, CircleShape)
+                    .background(tp.cardSurface)
+                    .border(1.dp, tp.cardBorder, CircleShape)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
@@ -277,6 +277,7 @@ private fun SlidingPerformanceTabs(
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
+        val tabTp = com.mika.gamespace.ui.theme.LocalThemePalette.current
         Row(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -288,7 +289,7 @@ private fun SlidingPerformanceTabs(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 17.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) MikaColors.TextPrimary else MikaColors.TextSecondary.copy(alpha = 0.8f)
+                        color = if (isSelected) tabTp.primary else MikaColors.TextSecondary.copy(alpha = 0.8f)
                     ),
                     modifier = Modifier
                         .onGloballyPositioned { coords ->
@@ -306,8 +307,8 @@ private fun SlidingPerformanceTabs(
                         .graphicsLayer { translationX = indicatorXPx }
                         .width(indicatorW)
                         .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MikaColors.TextPrimary)
+                        .clip(tabTp.pillShape())
+                        .background(Brush.horizontalGradient(listOf(tabTp.primary, tabTp.secondary)))
                 )
             }
         }

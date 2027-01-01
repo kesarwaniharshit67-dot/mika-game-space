@@ -105,6 +105,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 private const val MIKA_VIRTUAL_HOST = "mika.local"
 private const val MIKA_STUDIO_BASE_URL = "https://$MIKA_VIRTUAL_HOST/assets/mika/mika_3d_overlay.html"
@@ -339,12 +340,13 @@ fun MikaScreen(
         }
     }
 
+    val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0E1420), Color(0xFF0A0D12), Color(0xFF06080B))
+                    listOf(tp.bgTop, tp.bgMid, tp.bgBottom)
                 )
             )
             .safeDrawingPadding()
@@ -378,11 +380,11 @@ fun MikaScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Icon(Icons.Rounded.Edit, contentDescription = "Rename", tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Rounded.Edit, contentDescription = "Rename", tint = LocalThemePalette.current.secondary, modifier = Modifier.size(14.dp))
                     }
                     Text(
                         text = "${mikaState.provider.label} • ${mikaState.voiceProvider.label.substringBefore(' ')} voice",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.HomeNeonCyan),
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.secondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -394,13 +396,13 @@ fun MikaScreen(
                     Icon(Icons.Rounded.Memory, contentDescription = "Memory", tint = MikaColors.TextPrimary)
                 }
                 IconButton(onClick = { showBrainDialog = true }) {
-                    Icon(Icons.Rounded.Psychology, contentDescription = "AI Brain", tint = MikaColors.HomeNeonCyan)
+                    Icon(Icons.Rounded.Psychology, contentDescription = "AI Brain", tint = LocalThemePalette.current.secondary)
                 }
                 IconButton(onClick = { showVoiceDialog = true }) {
                     Icon(
                         Icons.Rounded.RecordVoiceOver,
                         contentDescription = "Voice settings",
-                        tint = if (voiceError != null) MikaColors.ModeProGamer else MikaColors.HomeNeonCyan
+                        tint = if (voiceError != null) MikaColors.ModeProGamer else LocalThemePalette.current.secondary
                     )
                 }
                 IconButton(onClick = {
@@ -411,7 +413,7 @@ fun MikaScreen(
                     Icon(
                         if (mikaState.voiceEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = "Voice",
-                        tint = if (mikaState.voiceEnabled) MikaColors.HomeNeonGreen else MikaColors.TextMuted
+                        tint = if (mikaState.voiceEnabled) LocalThemePalette.current.primary else MikaColors.TextMuted
                     )
                 }
             }
@@ -430,13 +432,13 @@ fun MikaScreen(
                             .align(Alignment.Center)
                             .padding(24.dp)
                             .clip(RoundedCornerShape(22.dp))
-                            .background(MikaColors.CardSurface)
-                            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+                            .background(LocalThemePalette.current.cardSurface)
+                            .border(1.dp, LocalThemePalette.current.cardBorder, RoundedCornerShape(22.dp))
                             .padding(22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(36.dp))
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = LocalThemePalette.current.secondary, modifier = Modifier.size(36.dp))
                         Text("3D WebView unavailable", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             webViewError ?: "Android System WebView disabled hai. Voice aur text commands phir bhi chalenge.",
@@ -486,7 +488,7 @@ fun MikaScreen(
                             .align(Alignment.Center)
                             .padding(24.dp)
                             .clip(RoundedCornerShape(22.dp))
-                            .background(MikaColors.CardSurface)
+                            .background(LocalThemePalette.current.cardSurface)
                             .border(1.dp, cardAccent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                             .padding(22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -500,7 +502,7 @@ fun MikaScreen(
                             textAlign = TextAlign.Center
                         )
                         TextButton(onClick = { overrideLoad3d = true }) {
-                            Text("Load 3D anyway", color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold)
+                            Text("Load 3D anyway", color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -519,7 +521,7 @@ fun MikaScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xD80D1219))
-                            .border(1.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                            .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -539,7 +541,7 @@ fun MikaScreen(
                                 ),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (sel) MikaColors.HomeNeonCyan else Color.Transparent)
+                                    .background(if (sel) LocalThemePalette.current.secondary else Color.Transparent)
                                     .clickable { mem.setStudioFps(target) }
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             )
@@ -548,7 +550,7 @@ fun MikaScreen(
                             text = if (studioMeasuredFps > 0) "${studioMeasuredFps} FPS" else "-- FPS",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
-                                color = MikaColors.HomeNeonGreen,
+                                color = LocalThemePalette.current.primary,
                                 fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1,
@@ -577,7 +579,7 @@ fun MikaScreen(
                         )
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xCC0D1219))
-                        .border(1.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
@@ -592,7 +594,7 @@ fun MikaScreen(
                             showDndFocusHint = false
                             onOpenFocusTab()
                         }) {
-                            Text("Open Focus tab (DND)", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold)
+                            Text("Open Focus tab (DND)", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -621,7 +623,7 @@ fun MikaScreen(
                     Text(
                         text = "Voice",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MikaColors.HomeNeonCyan,
+                            color = LocalThemePalette.current.secondary,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier
@@ -646,7 +648,7 @@ fun MikaScreen(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .background(Color(0xE8131820))
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .border(1.dp, LocalThemePalette.current.cardBorder, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -679,7 +681,7 @@ fun MikaScreen(
                     )
                     Text(
                         text = "Confirm",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold),
                         modifier = Modifier
                             .clickable {
                                 scope.launch {
@@ -700,7 +702,7 @@ fun MikaScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.BubbleChart, contentDescription = null, tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.BubbleChart, contentDescription = null, tint = LocalThemePalette.current.secondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Floating bubble (default, 3D off)", style = MaterialTheme.typography.labelMedium)
                 }
@@ -711,7 +713,7 @@ fun MikaScreen(
                         mem.setBubbleEnabled(enabled)
                         onToggleBubble(enabled)
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = MikaColors.HomeNeonCyan)
+                    colors = SwitchDefaults.colors(checkedTrackColor = LocalThemePalette.current.secondary)
                 )
             }
 
@@ -811,8 +813,8 @@ fun MikaScreen(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(MikaColors.HomeNeonCyan.copy(alpha = 0.2f))
-                        .border(1.5.dp, MikaColors.HomeNeonCyan, CircleShape)
+                        .background(LocalThemePalette.current.secondary.copy(alpha = 0.2f))
+                        .border(1.5.dp, LocalThemePalette.current.secondary, CircleShape)
                         .clickable {
                             if (hasMicPermission) {
                                 MikaListenActivity.launch(context)
@@ -822,7 +824,7 @@ fun MikaScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Mic, contentDescription = "Push to talk", tint = MikaColors.HomeNeonCyan)
+                    Icon(Icons.Rounded.Mic, contentDescription = "Push to talk", tint = LocalThemePalette.current.secondary)
                 }
 
                 OutlinedTextField(
@@ -839,8 +841,8 @@ fun MikaScreen(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MikaColors.HomeNeonCyan,
-                        unfocusedBorderColor = MikaColors.CardBorderSubtle,
+                        focusedBorderColor = LocalThemePalette.current.secondary,
+                        unfocusedBorderColor = LocalThemePalette.current.cardBorder,
                         focusedTextColor = MikaColors.TextPrimary,
                         unfocusedTextColor = MikaColors.TextPrimary
                     )
@@ -850,7 +852,7 @@ fun MikaScreen(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(MikaColors.HomeNeonGreen)
+                        .background(LocalThemePalette.current.primary)
                         .clickable {
                             val cmd = inputText.trim()
                             inputText = ""
@@ -858,7 +860,7 @@ fun MikaScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = Color(0xFF061509))
+                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = LocalThemePalette.current.onPrimary)
                 }
             }
 
@@ -876,7 +878,7 @@ fun MikaScreen(
         var newUserName by remember { mutableStateOf(mikaState.userName) }
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = { Text("Rename Mika & You", color = MikaColors.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -901,7 +903,7 @@ fun MikaScreen(
                     brain.core.configure(newUserName, null, null, mem.state.value.preferCloudVoice)
                     com.mika.gamespace.ultron.MikaRuntime.persistBrainState(context)
                     showRenameDialog = false
-                }) { Text("Save", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold) }
+                }) { Text("Save", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = false }) { Text("Cancel", color = MikaColors.TextSecondary) }
@@ -923,10 +925,10 @@ fun MikaScreen(
 
         AlertDialog(
             onDismissRequest = { showBrainDialog = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Key, contentDescription = null, tint = MikaColors.HomeNeonCyan)
+                    Icon(Icons.Rounded.Key, contentDescription = null, tint = LocalThemePalette.current.secondary)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("AI Brain (Keystore Encrypted)", color = MikaColors.TextPrimary, fontSize = 17.sp)
                 }
@@ -945,13 +947,13 @@ fun MikaScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF141A22))
-                            .border(1.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                            .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
                             .padding(horizontal = 10.dp, vertical = 7.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = brain.status(),
-                                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.HomeNeonCyan)
+                                style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.secondary)
                             )
                             Text(
                                 text = if (estLoad >= 0) "Estimated load: $estLoad% (thermal + battery proxy)" else "Estimated load: --",
@@ -968,8 +970,8 @@ fun MikaScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (sel) MikaColors.HomeNeonCyan.copy(alpha = 0.22f) else Color(0xFF1A1E24))
-                                    .border(1.dp, if (sel) MikaColors.HomeNeonCyan else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                    .background(if (sel) LocalThemePalette.current.secondary.copy(alpha = 0.22f) else LocalThemePalette.current.tileSurface)
+                                    .border(1.dp, if (sel) LocalThemePalette.current.secondary else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                                     .clickable {
                                         selPersonality = id
                                         val pEnum = runCatching { com.mika.gamespace.ultron.UltronEngine.Personality.valueOf(id) }
@@ -981,7 +983,7 @@ fun MikaScreen(
                                     .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(lbl, style = MaterialTheme.typography.labelSmall, color = if (sel) MikaColors.HomeNeonCyan else MikaColors.TextPrimary)
+                                Text(lbl, style = MaterialTheme.typography.labelSmall, color = if (sel) LocalThemePalette.current.secondary else MikaColors.TextPrimary)
                             }
                         }
                     }
@@ -994,8 +996,8 @@ fun MikaScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (sel) MikaColors.HomeNeonGreen.copy(alpha = 0.2f) else Color(0xFF1A1E24))
-                                    .border(1.dp, if (sel) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                    .background(if (sel) LocalThemePalette.current.primary.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                                    .border(1.dp, if (sel) LocalThemePalette.current.primary else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                                     .clickable {
                                         selChattiness = id
                                         val cEnum = runCatching { com.mika.gamespace.ultron.UltronEngine.Chattiness.valueOf(id) }
@@ -1007,7 +1009,7 @@ fun MikaScreen(
                                     .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(lbl, style = MaterialTheme.typography.labelSmall, color = if (sel) MikaColors.HomeNeonGreen else MikaColors.TextPrimary)
+                                Text(lbl, style = MaterialTheme.typography.labelSmall, color = if (sel) LocalThemePalette.current.primary else MikaColors.TextPrimary)
                             }
                         }
                     }
@@ -1028,7 +1030,7 @@ fun MikaScreen(
                                 mem.setPreferCloudVoice(enabled)
                                 brain.setPreferCloudVoice(enabled)
                             },
-                            colors = SwitchDefaults.colors(checkedTrackColor = MikaColors.HomeNeonCyan)
+                            colors = SwitchDefaults.colors(checkedTrackColor = LocalThemePalette.current.secondary)
                         )
                     }
                     MikaAiProvider.entries.forEach { p ->
@@ -1037,8 +1039,8 @@ fun MikaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (sel) MikaColors.HomeNeonCyan.copy(alpha = 0.2f) else Color(0xFF1A1E24))
-                                .border(1.dp, if (sel) MikaColors.HomeNeonCyan else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                .background(if (sel) LocalThemePalette.current.secondary.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                                .border(1.dp, if (sel) LocalThemePalette.current.secondary else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                                 .clickable {
                                     if (selProvider != p) {
                                         selProvider = p
@@ -1049,7 +1051,7 @@ fun MikaScreen(
                                 }
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Text(p.label, style = MaterialTheme.typography.labelMedium, color = if (sel) MikaColors.HomeNeonCyan else MikaColors.TextPrimary)
+                            Text(p.label, style = MaterialTheme.typography.labelMedium, color = if (sel) LocalThemePalette.current.secondary else MikaColors.TextPrimary)
                         }
                     }
                     if (selProvider != MikaAiProvider.OFFLINE) {
@@ -1112,8 +1114,8 @@ fun MikaScreen(
                                     .border(
                                         1.dp,
                                         when {
-                                            testingAi -> MikaColors.HomeNeonCyan.copy(alpha = 0.5f)
-                                            ok -> MikaColors.HomeNeonGreen.copy(alpha = 0.7f)
+                                            testingAi -> LocalThemePalette.current.secondary.copy(alpha = 0.5f)
+                                            ok -> LocalThemePalette.current.primary.copy(alpha = 0.7f)
                                             else -> MikaColors.ModeProGamer.copy(alpha = 0.7f)
                                         },
                                         RoundedCornerShape(10.dp)
@@ -1124,8 +1126,8 @@ fun MikaScreen(
                                     text = if (testingAi) "Testing connection…" else testStatus?.second.orEmpty(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = when {
-                                        testingAi -> MikaColors.HomeNeonCyan
-                                        ok -> MikaColors.HomeNeonGreen
+                                        testingAi -> LocalThemePalette.current.secondary
+                                        ok -> LocalThemePalette.current.primary
                                         else -> Color(0xFFFFB4C0)
                                     }
                                 )
@@ -1155,7 +1157,7 @@ fun MikaScreen(
                                 }
                             }
                         ) {
-                            Text("Test AI", color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold)
+                            Text("Test AI", color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
                         }
                     }
                     TextButton(onClick = {
@@ -1170,7 +1172,7 @@ fun MikaScreen(
                         MikaAiClient.prewarm(selProvider, baseUrlField)
                         showBrainDialog = false
                         onShowMessage("Mika AI brain settings saved.")
-                    }) { Text("Save", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold) }
+                    }) { Text("Save", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold) }
                 }
             },
             dismissButton = {
@@ -1211,10 +1213,10 @@ fun MikaScreen(
 
         AlertDialog(
             onDismissRequest = { showVoiceDialog = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = MikaColors.HomeNeonCyan)
+                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = LocalThemePalette.current.secondary)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Mika ki Awaaz (Voice)", color = MikaColors.TextPrimary, fontSize = 17.sp)
                 }
@@ -1237,8 +1239,8 @@ fun MikaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (sel) MikaColors.HomeNeonCyan.copy(alpha = 0.2f) else Color(0xFF1A1E24))
-                                .border(1.dp, if (sel) MikaColors.HomeNeonCyan else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                .background(if (sel) LocalThemePalette.current.secondary.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                                .border(1.dp, if (sel) LocalThemePalette.current.secondary else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                                 .clickable {
                                     if (selProvider != p) {
                                         selProvider = p
@@ -1252,7 +1254,7 @@ fun MikaScreen(
                             Text(
                                 text = p.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (sel) MikaColors.HomeNeonCyan else MikaColors.TextPrimary
+                                color = if (sel) LocalThemePalette.current.secondary else MikaColors.TextPrimary
                             )
                         }
                     }
@@ -1268,8 +1270,8 @@ fun MikaScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (sel) MikaColors.HomeNeonCyan.copy(alpha = 0.22f) else Color(0xFF1A1E24))
-                                    .border(1.dp, if (sel) MikaColors.HomeNeonCyan else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                    .background(if (sel) LocalThemePalette.current.secondary.copy(alpha = 0.22f) else LocalThemePalette.current.tileSurface)
+                                    .border(1.dp, if (sel) LocalThemePalette.current.secondary else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                                     .clickable { selStyle = st }
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
@@ -1278,7 +1280,7 @@ fun MikaScreen(
                                     text = st.label,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (sel) MikaColors.HomeNeonCyan else MikaColors.TextPrimary
+                                    color = if (sel) LocalThemePalette.current.secondary else MikaColors.TextPrimary
                                 )
                             }
                         }
@@ -1358,8 +1360,8 @@ fun MikaScreen(
                         onValueChange = { speedField = it },
                         valueRange = 0.7f..1.4f,
                         colors = SliderDefaults.colors(
-                            thumbColor = MikaColors.HomeNeonCyan,
-                            activeTrackColor = MikaColors.HomeNeonCyan
+                            thumbColor = LocalThemePalette.current.secondary,
+                            activeTrackColor = LocalThemePalette.current.secondary
                         )
                     )
 
@@ -1373,8 +1375,8 @@ fun MikaScreen(
                         onValueChange = { pitchField = it },
                         valueRange = 0.8f..1.8f,
                         colors = SliderDefaults.colors(
-                            thumbColor = MikaColors.HomeNeonGreen,
-                            activeTrackColor = MikaColors.HomeNeonGreen
+                            thumbColor = LocalThemePalette.current.primary,
+                            activeTrackColor = LocalThemePalette.current.primary
                         )
                     )
 
@@ -1389,7 +1391,7 @@ fun MikaScreen(
                                 1.dp,
                                 if (!liveDiag.lastTtsError.isNullOrBlank() || !liveDiag.lastCloudError.isNullOrBlank()) {
                                     MikaColors.ModeProGamer.copy(alpha = 0.7f)
-                                } else MikaColors.CardBorderSubtle,
+                                } else LocalThemePalette.current.cardBorder,
                                 RoundedCornerShape(10.dp)
                             )
                             .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -1398,7 +1400,7 @@ fun MikaScreen(
                             Text(
                                 text = summaryText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (liveDiag.ttsReady) MikaColors.HomeNeonCyan else Color(0xFFFFB4C0)
+                                color = if (liveDiag.ttsReady) LocalThemePalette.current.secondary else Color(0xFFFFB4C0)
                             )
                             Text(
                                 text = "Status: $voiceStatus",
@@ -1421,7 +1423,7 @@ fun MikaScreen(
                         )
                         diagSummary = voiceManager.buildDiagnosticSummary()
                     }) {
-                        Text("Test voice", color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold)
+                        Text("Test voice", color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = {
                         persistVoiceConfig()
@@ -1430,7 +1432,7 @@ fun MikaScreen(
                         showVoiceDialog = false
                         onShowMessage("Mika voice settings saved.")
                     }) {
-                        Text("Save", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold)
+                        Text("Save", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -1444,7 +1446,7 @@ fun MikaScreen(
         ModalBottomSheet(
             onDismissRequest = { showMemorySheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             contentColor = MikaColors.TextPrimary
         ) {
             var newNote by remember { mutableStateOf("") }
@@ -1479,7 +1481,7 @@ fun MikaScreen(
                             mem.addNote(newNote)
                             newNote = ""
                         }
-                    }) { Text("Add", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold) }
+                    }) { Text("Add", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold) }
                 }
                 if (mikaState.facts.isEmpty() && mikaState.notes.isEmpty()) {
                     Text("Abhi koi memory save nahi hai. Example: \"Mera favourite game BGMI hai\"", style = MaterialTheme.typography.bodySmall)
@@ -1504,7 +1506,7 @@ fun MikaScreen(
     if (showCommentaryConsent) {
         AlertDialog(
             onDismissRequest = { showCommentaryConsent = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = { Text("Enable Screen Watcher?", color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
@@ -1522,7 +1524,7 @@ fun MikaScreen(
                         com.mika.gamespace.capture.ScreenCaptureActivity.MODE_WATCHER
                     )
                 }) {
-                    Text("I Agree & Start", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold)
+                    Text("I Agree & Start", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1543,7 +1545,7 @@ fun MikaScreen(
 
         AlertDialog(
             onDismissRequest = { showBannerWordsDialog = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = { Text("Banner words (OCR)", color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
@@ -1578,7 +1580,7 @@ fun MikaScreen(
                     }
                     showBannerWordsDialog = false
                     onShowMessage("Banner words saved & applied to MikaBrain!")
-                }) { Text("Save", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold) }
+                }) { Text("Save", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showBannerWordsDialog = false }) { Text("Close", color = MikaColors.TextSecondary) }
@@ -1606,7 +1608,7 @@ fun MikaScreen(
         )
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
-            containerColor = MikaColors.CardSurfaceSolid,
+            containerColor = LocalThemePalette.current.cardSolid,
             title = { Text("What Mika understands", color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
@@ -1626,7 +1628,7 @@ fun MikaScreen(
                                 .background(Color(0xFF141A22))
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(cmd, style = MaterialTheme.typography.labelMedium.copy(color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold))
+                            Text(cmd, style = MaterialTheme.typography.labelMedium.copy(color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold))
                             Text(desc, style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary))
                         }
                     }
@@ -1634,7 +1636,7 @@ fun MikaScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showHelpDialog = false }) {
-                    Text("Got it", color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold)
+                    Text("Got it", color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -1646,10 +1648,10 @@ private fun ActionChip(label: String, highlight: Boolean = false, onClick: () ->
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (highlight) MikaColors.HomeNeonCyan.copy(alpha = 0.22f) else Color(0x552A3038))
+            .background(if (highlight) LocalThemePalette.current.secondary.copy(alpha = 0.22f) else Color(0x552A3038))
             .border(
                 1.dp,
-                if (highlight) MikaColors.HomeNeonCyan else MikaColors.CardBorderSubtle,
+                if (highlight) LocalThemePalette.current.secondary else LocalThemePalette.current.cardBorder,
                 RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick)
@@ -1658,7 +1660,7 @@ private fun ActionChip(label: String, highlight: Boolean = false, onClick: () ->
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                color = if (highlight) MikaColors.HomeNeonCyan else MikaColors.TextPrimary,
+                color = if (highlight) LocalThemePalette.current.secondary else MikaColors.TextPrimary,
                 fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium
             )
         )

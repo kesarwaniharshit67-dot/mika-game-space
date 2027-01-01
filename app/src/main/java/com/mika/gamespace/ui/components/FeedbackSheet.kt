@@ -21,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +55,7 @@ import com.mika.gamespace.data.CrashRecord
 import com.mika.gamespace.data.CrashReportStore
 import com.mika.gamespace.data.LocalAppStrings
 import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun FeedbackSheetContent(
@@ -153,8 +154,8 @@ fun FeedbackSheetContent(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) accent.copy(alpha = 0.2f) else Color(0xFF1A1E24))
-                        .border(1.dp, if (selected) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                        .background(if (selected) accent.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                        .border(1.dp, if (selected) accent else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
                         .clickable { selectedCatIdx = idx }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
@@ -175,7 +176,7 @@ fun FeedbackSheetContent(
             maxLines = 5,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent,
-                unfocusedBorderColor = MikaColors.CardBorderSubtle,
+                unfocusedBorderColor = LocalThemePalette.current.cardBorder,
                 focusedTextColor = MikaColors.TextPrimary,
                 unfocusedTextColor = MikaColors.TextPrimary
             ),
@@ -223,7 +224,7 @@ fun FeedbackSheetContent(
                 .heightIn(min = 64.dp, max = 140.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF14181E))
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(12.dp))
+                .border(1.dp, LocalThemePalette.current.cardBorder, RoundedCornerShape(12.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(10.dp)
         ) {
@@ -255,10 +256,13 @@ fun FeedbackSheetContent(
                     onShowMessage(s.feedbackNoBrowser)
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accent,
+                contentColor = com.mika.gamespace.ui.theme.LocalThemePalette.current.onPrimary
+            ),
             modifier = Modifier.fillMaxWidth().height(46.dp)
         ) {
-            Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(s.feedbackOpenGithub, fontWeight = FontWeight.Bold)
         }
@@ -298,9 +302,10 @@ fun CrashRecoveryDialog(
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
+    val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MikaColors.CardSurfaceSolid,
+        containerColor = tp.cardSolid,
         title = { Text(s.crashDialogTitle, color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -308,9 +313,9 @@ fun CrashRecoveryDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF14181E))
-                        .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                        .clip(tp.shape(10))
+                        .background(tp.bgBottom)
+                        .border(1.dp, tp.cardBorder, tp.shape(10))
                         .padding(10.dp)
                 ) {
                     Text(

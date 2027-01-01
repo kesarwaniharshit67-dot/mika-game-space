@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Immutable
 data class MomentItem(
@@ -207,9 +208,9 @@ private fun MomentRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF1A1E24))
-            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+            .clip(LocalThemePalette.current.shape(14))
+            .background(LocalThemePalette.current.tileSurface)
+            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
             .clickable(onClick = onOpen)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -218,7 +219,7 @@ private fun MomentRow(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(LocalThemePalette.current.shape(10))
                 .background(Color(0xFF0E1116)),
             contentAlignment = Alignment.Center
         ) {

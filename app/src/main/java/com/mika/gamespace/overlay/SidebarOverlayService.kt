@@ -779,7 +779,8 @@ class SidebarOverlayService : Service() {
             setViewTreeSavedStateRegistryOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
             setContent {
-                MikaTheme {
+                val svcPrefs by repo.state.collectAsState()
+                MikaTheme(themeOption = svcPrefs.themeOption) {
                     OverlayRootContent()
                 }
             }

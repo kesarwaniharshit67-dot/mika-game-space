@@ -62,6 +62,7 @@ import com.mika.gamespace.ui.theme.MikaTheme
 import java.io.ByteArrayInputStream
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 /**
  * Optional floating 3D Mika companion over games (bubble remains the default for weak phones!).
@@ -114,7 +115,8 @@ class MikaFloating3dOverlay(
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
-                MikaTheme {
+                val repoPrefs by com.mika.gamespace.data.GameSpaceRepository.get(context).state.collectAsState()
+                MikaTheme(themeOption = repoPrefs.themeOption) {
                     Floating3dContent(
                         onWebViewCreated = { webView = it },
                         onDrag = { dx, dy ->
@@ -241,23 +243,23 @@ private fun Floating3dContent(
                     .padding(horizontal = 5.dp, vertical = 2.dp)
             ) {
                 val t = stats.temperatureCelsius?.let { String.format(Locale.US, "%.0f°", it) } ?: "--°"
-                Text("15fps • $t", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold))
+                Text("15fps • $t", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold))
             }
         }
 
         if (showControls) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xE812161E))
-                    .border(1.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                    .clip(LocalThemePalette.current.shape(14))
+                    .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.92f))
+                    .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.6f), LocalThemePalette.current.shape(14))
                     .padding(horizontal = 8.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = "Talk", tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(18.dp).clickable { MikaListenActivity.launch(context) })
+                Icon(Icons.Rounded.Mic, contentDescription = "Talk", tint = LocalThemePalette.current.secondary, modifier = Modifier.size(18.dp).clickable { MikaListenActivity.launch(context) })
                 Icon(Icons.Rounded.ZoomOutMap, contentDescription = "Resize", tint = MikaColors.TextPrimary, modifier = Modifier.size(18.dp).clickable(onClick = onCycleSize))
-                Icon(Icons.Rounded.BubbleChart, contentDescription = "Bubble", tint = MikaColors.HomeNeonGreen, modifier = Modifier.size(18.dp).clickable(onClick = onSwitchToBubble))
+                Icon(Icons.Rounded.BubbleChart, contentDescription = "Bubble", tint = LocalThemePalette.current.primary, modifier = Modifier.size(18.dp).clickable(onClick = onSwitchToBubble))
                 Icon(Icons.Rounded.Close, contentDescription = "Close", tint = MikaColors.ModeProGamer, modifier = Modifier.size(18.dp).clickable(onClick = onDismiss))
             }
         }

@@ -57,6 +57,7 @@ import com.mika.gamespace.data.GameEntry
 import com.mika.gamespace.data.InstalledAppInfo
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.accentColor
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun LazyAppIcon(
@@ -80,12 +81,12 @@ fun LazyAppIcon(
         Image(
             bitmap = current,
             contentDescription = null,
-            modifier = modifier.clip(RoundedCornerShape(10.dp))
+            modifier = modifier.clip(LocalThemePalette.current.shape(10))
         )
     } else {
         Box(
             modifier = modifier
-                .clip(RoundedCornerShape(10.dp))
+                .clip(LocalThemePalette.current.shape(10))
                 .background(Color(0x5530363F)),
             contentAlignment = Alignment.Center
         ) {
@@ -155,13 +156,13 @@ fun AppPickerSheetContent(
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = LocalThemePalette.current.shape(14),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MikaColors.HomeNeonGreen,
-                unfocusedBorderColor = MikaColors.CardBorderSubtle,
+                focusedBorderColor = LocalThemePalette.current.primary,
+                unfocusedBorderColor = LocalThemePalette.current.cardBorder,
                 focusedTextColor = MikaColors.TextPrimary,
                 unfocusedTextColor = MikaColors.TextPrimary,
-                cursorColor = MikaColors.HomeNeonGreen
+                cursorColor = LocalThemePalette.current.primary
             )
         )
 
@@ -179,7 +180,7 @@ fun AppPickerSheetContent(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = MikaColors.HomeNeonGreen)
+                    CircularProgressIndicator(color = LocalThemePalette.current.primary)
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("Apps background mein load ho rahe hain...", style = MaterialTheme.typography.bodySmall)
                 }
@@ -206,12 +207,12 @@ fun AppPickerSheetContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (added) MikaColors.HomeNeonGreen.copy(alpha = 0.12f) else Color(0xFF1A1E24))
+                            .clip(LocalThemePalette.current.shape(14))
+                            .background(if (added) LocalThemePalette.current.primary.copy(alpha = 0.12f) else LocalThemePalette.current.tileSurface)
                             .border(
                                 1.dp,
-                                if (added) MikaColors.HomeNeonGreen.copy(alpha = 0.65f) else MikaColors.CardBorderSubtle,
-                                RoundedCornerShape(14.dp)
+                                if (added) LocalThemePalette.current.primary.copy(alpha = 0.65f) else LocalThemePalette.current.cardBorder,
+                                LocalThemePalette.current.shape(14)
                             )
                             .clickable { onPick(app) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -237,7 +238,7 @@ fun AppPickerSheetContent(
                                     Text(
                                         text = "Game",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = MikaColors.HomeNeonGreen,
+                                            color = LocalThemePalette.current.primary,
                                             fontWeight = FontWeight.Bold
                                         )
                                     )
@@ -254,7 +255,7 @@ fun AppPickerSheetContent(
                         Icon(
                             imageVector = if (added) Icons.Rounded.Check else Icons.Rounded.Add,
                             contentDescription = null,
-                            tint = if (added) MikaColors.HomeNeonGreen else MikaColors.TextSecondary
+                            tint = if (added) LocalThemePalette.current.primary else MikaColors.TextSecondary
                         )
                     }
                 }
@@ -288,7 +289,7 @@ fun AllGamesSheetContent(
             Text("All games (${games.size})", style = MaterialTheme.typography.titleLarge)
             Row {
                 IconButton(onClick = onAddClick) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add game", tint = MikaColors.HomeNeonGreen)
+                    Icon(Icons.Rounded.Add, contentDescription = "Add game", tint = LocalThemePalette.current.primary)
                 }
                 IconButton(onClick = onClose) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close", tint = MikaColors.TextSecondary)
@@ -306,7 +307,7 @@ fun AllGamesSheetContent(
             ) {
                 Text("Abhi koi game add nahi kiya hai.", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = onAddClick) {
-                    Text("+ Game add karo", color = MikaColors.HomeNeonGreen)
+                    Text("+ Game add karo", color = LocalThemePalette.current.primary)
                 }
             }
         } else {
@@ -321,9 +322,9 @@ fun AllGamesSheetContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF1A1E24))
-                            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                            .clip(LocalThemePalette.current.shape(16))
+                            .background(LocalThemePalette.current.tileSurface)
+                            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                             .clickable { onSelect(game) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -344,7 +345,7 @@ fun AllGamesSheetContent(
                             )
                         }
                         IconButton(onClick = { onLaunch(game) }) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Launch", tint = MikaColors.HomeNeonGreen)
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Launch", tint = LocalThemePalette.current.primary)
                         }
                         IconButton(onClick = { onRemove(game) }) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove", tint = MikaColors.ModeProGamer)
@@ -366,14 +367,14 @@ fun PermissionRationaleDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MikaColors.CardSurfaceSolid,
+        containerColor = LocalThemePalette.current.cardSolid,
         titleContentColor = MikaColors.TextPrimary,
         textContentColor = MikaColors.TextSecondary,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = { Text(reason, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = MikaColors.HomeNeonGreen, fontWeight = FontWeight.Bold)
+                Text(confirmLabel, color = LocalThemePalette.current.primary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

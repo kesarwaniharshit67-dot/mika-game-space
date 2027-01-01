@@ -56,6 +56,7 @@ import com.mika.gamespace.ui.theme.ramStatusColor
 import com.mika.gamespace.ui.theme.tempStatusColor
 import com.mika.gamespace.ui.theme.tilePressScale
 import java.util.Locale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun PerformanceTab(
@@ -77,9 +78,9 @@ fun PerformanceTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(26.dp))
+                .clip(LocalThemePalette.current.shape(26))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(26))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -342,7 +343,7 @@ private fun LiveTriangleAndArcsGauge(
             Text(
                 text = if (stats.isCharging) "Charging" else "On battery",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (stats.isCharging) MikaColors.HomeNeonCyan else MikaColors.TextSecondary
+                color = if (stats.isCharging) com.mika.gamespace.ui.theme.LocalThemePalette.current.secondary else MikaColors.TextSecondary
             )
         }
     }
@@ -393,17 +394,17 @@ private fun ModeProfileCard(
             .tilePressScale(reduceEffects = reduceEffects, pressedScale = 0.98f)
             .shadow(
                 elevation = if (selected && !reduceEffects) 12.dp else 0.dp,
-                shape = RoundedCornerShape(18.dp),
+                shape = LocalThemePalette.current.shape(18),
                 ambientColor = accent.copy(alpha = 0.45f),
                 spotColor = accent.copy(alpha = 0.55f)
             )
-            .clip(RoundedCornerShape(18.dp))
+            .clip(LocalThemePalette.current.shape(18))
             .background(bgColor)
             .neonSheenSweep(progress = sheen.value, color = accent, alpha = 0.24f)
             .border(
                 width = if (selected) 2.dp else 1.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(18.dp)
+                shape = LocalThemePalette.current.shape(18)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),

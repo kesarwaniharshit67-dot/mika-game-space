@@ -91,7 +91,8 @@ class MiniStatsPillOverlay(
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
-                MikaTheme {
+                val repoPrefs by com.mika.gamespace.data.GameSpaceRepository.get(context).state.collectAsState()
+                MikaTheme(themeOption = repoPrefs.themeOption) {
                     MiniStatsPillContent(
                         onDrag = { dx, dy ->
                             val p = params ?: return@MiniStatsPillContent
@@ -136,7 +137,9 @@ private fun MiniStatsPillContent(
     val stats by statsMonitor.stats.collectAsState()
     var expanded by remember { mutableStateOf(false) }
 
-    val borderAccent = prefs.themeOption.brandAccent().copy(alpha = 0.6f)
+    val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
+    val borderAccent = tp.primary.copy(alpha = 0.65f)
+    val pillShape = tp.shape(16)
     val tempText = stats.temperatureCelsius?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--°C"
     val batText = stats.batteryPercent?.let { "$it%" } ?: "--%"
     val pingText = stats.pingMs?.let { "${it}ms" } ?: "--ms"
@@ -145,9 +148,9 @@ private fun MiniStatsPillContent(
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xD80D1117))
-            .border(1.dp, borderAccent, RoundedCornerShape(16.dp))
+            .clip(pillShape)
+            .background(tp.panelSurface.copy(alpha = 0.88f))
+            .border(1.dp, borderAccent, pillShape)
             .pointerInput(Unit) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()

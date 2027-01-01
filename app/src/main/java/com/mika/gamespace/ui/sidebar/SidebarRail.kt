@@ -44,6 +44,7 @@ import com.mika.gamespace.ui.state.SidebarTabId
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.tilePressScale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun SidebarRail(
@@ -59,9 +60,9 @@ fun SidebarRail(
     Column(
         modifier = modifier
             .width(62.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MikaColors.RailSurface)
-            .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(20.dp))
+            .clip(LocalThemePalette.current.shape(20))
+            .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.88f))
+            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(20))
             .padding(vertical = 12.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -93,7 +94,7 @@ fun SidebarRail(
                 modifier = Modifier
                     .fillMaxWidth()
                     .tilePressScale(reduceEffects = reduceEffects, pressedScale = 0.92f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(LocalThemePalette.current.shape(12))
                     .background(pillBg)
                     .clickable { onSelectTab(tab) }
                     .padding(vertical = 5.dp),
@@ -127,7 +128,7 @@ fun SidebarRail(
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             thickness = 1.dp,
-            color = MikaColors.CardBorderSubtle
+            color = LocalThemePalette.current.cardBorder
         )
 
         // 3 user-selectable app shortcuts
@@ -142,7 +143,7 @@ fun SidebarRail(
                     .background(Color(0x662A3038))
                     .border(
                         1.dp,
-                        if (pkg != null) accent.copy(alpha = 0.55f) else MikaColors.CardBorderSubtle,
+                        if (pkg != null) accent.copy(alpha = 0.55f) else LocalThemePalette.current.cardBorder,
                         CircleShape
                     )
                     .clickable { onShortcutClick(index) },

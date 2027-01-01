@@ -73,6 +73,7 @@ import com.mika.gamespace.data.PermissionsSnapshot
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.backgroundColors
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 private enum class SetupStep {
     RUNTIME_BATCH,
@@ -157,14 +158,14 @@ fun SetupScreen(
         }
     }
 
-    val (bgTop, bgMid, bgBottom) = themeOption.backgroundColors()
+    val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
     val currentStep = steps[stepIndex.coerceIn(0, steps.lastIndex)]
     val isLastStep = stepIndex >= steps.lastIndex
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(bgTop, bgMid, bgBottom)))
+            .background(Brush.verticalGradient(listOf(tp.bgTop, tp.bgMid, tp.bgBottom)))
             .safeDrawingPadding()
     ) {
         Column(
@@ -185,14 +186,14 @@ fun SetupScreen(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(MikaColors.HomeNeonGreen.copy(alpha = 0.16f))
-                            .border(1.dp, MikaColors.HomeNeonGreen.copy(alpha = 0.65f), CircleShape),
+                            .background(LocalThemePalette.current.primary.copy(alpha = 0.16f))
+                            .border(1.dp, LocalThemePalette.current.primary.copy(alpha = 0.65f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = MikaColors.HomeNeonGreen,
+                            tint = LocalThemePalette.current.primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -227,12 +228,12 @@ fun SetupScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) MikaColors.HomeNeonGreen.copy(alpha = 0.16f) else Color(0x55181C22))
+                            .clip(LocalThemePalette.current.shape(10))
+                            .background(if (selected) LocalThemePalette.current.primary.copy(alpha = 0.16f) else LocalThemePalette.current.tileSurface.copy(alpha = 0.7f))
                             .border(
                                 1.dp,
-                                if (selected) MikaColors.HomeNeonGreen else MikaColors.CardBorderSubtle,
-                                RoundedCornerShape(10.dp)
+                                if (selected) LocalThemePalette.current.primary else LocalThemePalette.current.cardBorder,
+                                LocalThemePalette.current.shape(10)
                             )
                             .clickable { com.mika.gamespace.data.AppLanguageStore.set(context, lang) }
                             .padding(vertical = 8.dp),
@@ -241,7 +242,7 @@ fun SetupScreen(
                         Text(
                             text = lang.displayName,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) MikaColors.HomeNeonGreen else MikaColors.TextPrimary
+                            color = if (selected) LocalThemePalette.current.primary else MikaColors.TextPrimary
                         )
                     }
                 }
@@ -262,8 +263,8 @@ fun SetupScreen(
                             .clip(RoundedCornerShape(3.dp))
                             .background(
                                 when {
-                                    done -> MikaColors.HomeNeonGreen
-                                    active -> MikaColors.HomeNeonCyan
+                                    done -> LocalThemePalette.current.primary
+                                    active -> LocalThemePalette.current.secondary
                                     else -> Color(0x33FFFFFF)
                                 }
                             )
@@ -275,9 +276,9 @@ fun SetupScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(LocalThemePalette.current.shape(16))
                     .background(Color(0x55182028))
-                    .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                    .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -298,7 +299,7 @@ fun SetupScreen(
                 Icon(
                     imageVector = Icons.Rounded.Security,
                     contentDescription = null,
-                    tint = MikaColors.HomeNeonCyan,
+                    tint = LocalThemePalette.current.secondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -390,15 +391,15 @@ fun SetupScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(LocalThemePalette.current.shape(16))
                     .background(Color(0x4011161C))
-                    .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                    .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "Kab kya permission maangi jayegi?",
-                    style = MaterialTheme.typography.labelMedium.copy(color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelMedium.copy(color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
                 )
                 Text(
                     text = "• VPN consent sirf Net Guard ON karne par maanga jayega (abhi nahi).\n" +
@@ -420,7 +421,7 @@ fun SetupScreen(
                     OutlinedButton(
                         onClick = { stepIndex-- },
                         modifier = Modifier.weight(1f).height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = LocalThemePalette.current.shape(14)
                     ) {
                         Text("Back", color = MikaColors.TextPrimary)
                     }
@@ -428,7 +429,7 @@ fun SetupScreen(
                     OutlinedButton(
                         onClick = onFinish,
                         modifier = Modifier.weight(1f).height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = LocalThemePalette.current.shape(14)
                     ) {
                         Text("Skip setup", color = MikaColors.TextSecondary)
                     }
@@ -439,14 +440,14 @@ fun SetupScreen(
                         if (isLastStep) onFinish() else stepIndex++
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = LocalThemePalette.current.shape(14),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLastStep) MikaColors.HomeNeonGreen else MikaColors.HomeNeonCyan
+                        containerColor = if (isLastStep) LocalThemePalette.current.primary else LocalThemePalette.current.secondary
                     )
                 ) {
                     Text(
                         text = if (isLastStep) "Finish" else "Next",
-                        color = Color(0xFF061015),
+                        color = if (isLastStep) LocalThemePalette.current.onPrimary else Color(0xFF061015),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -466,9 +467,9 @@ private fun RuntimeBatchStepCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(MikaColors.CardSurface)
-            .border(1.dp, if (allGranted) MikaColors.HomeNeonGreen.copy(alpha = 0.7f) else MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+            .clip(LocalThemePalette.current.shape(22))
+            .background(LocalThemePalette.current.cardSurface)
+            .border(1.dp, if (allGranted) LocalThemePalette.current.primary.copy(alpha = 0.7f) else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -502,15 +503,15 @@ private fun RuntimeBatchStepCard(
             onClick = onAllowAll,
             enabled = !allGranted,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = LocalThemePalette.current.shape(14),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MikaColors.HomeNeonGreen,
-                disabledContainerColor = MikaColors.HomeNeonGreen.copy(alpha = 0.25f)
+                containerColor = LocalThemePalette.current.primary,
+                disabledContainerColor = LocalThemePalette.current.primary.copy(alpha = 0.25f)
             )
         ) {
             Text(
                 text = if (allGranted) "✅ Sab permissions allowed" else "Allow Mic, Phone & Notifications",
-                color = if (allGranted) MikaColors.TextPrimary else Color(0xFF04130A),
+                color = if (allGranted) MikaColors.TextPrimary else LocalThemePalette.current.onPrimary,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -529,9 +530,9 @@ private fun SpecialPermissionStepCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(MikaColors.CardSurface)
-            .border(1.dp, if (granted) MikaColors.HomeNeonGreen.copy(alpha = 0.7f) else MikaColors.CardBorderSubtle, RoundedCornerShape(22.dp))
+            .clip(LocalThemePalette.current.shape(22))
+            .background(LocalThemePalette.current.cardSurface)
+            .border(1.dp, if (granted) LocalThemePalette.current.primary.copy(alpha = 0.7f) else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -544,15 +545,15 @@ private fun SpecialPermissionStepCard(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (granted) MikaColors.HomeNeonGreen.copy(alpha = 0.18f) else MikaColors.HomeNeonCyan.copy(alpha = 0.14f))
-                        .border(1.dp, if (granted) MikaColors.HomeNeonGreen else MikaColors.HomeNeonCyan.copy(alpha = 0.6f), RoundedCornerShape(14.dp)),
+                        .clip(LocalThemePalette.current.shape(14))
+                        .background(if (granted) LocalThemePalette.current.primary.copy(alpha = 0.18f) else LocalThemePalette.current.secondary.copy(alpha = 0.14f))
+                        .border(1.dp, if (granted) LocalThemePalette.current.primary else LocalThemePalette.current.secondary.copy(alpha = 0.6f), LocalThemePalette.current.shape(14)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (granted) MikaColors.HomeNeonGreen else MikaColors.HomeNeonCyan,
+                        tint = if (granted) LocalThemePalette.current.primary else LocalThemePalette.current.secondary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -565,7 +566,7 @@ private fun SpecialPermissionStepCard(
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = "Allowed",
-                    tint = MikaColors.HomeNeonGreen,
+                    tint = LocalThemePalette.current.primary,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -579,9 +580,9 @@ private fun SpecialPermissionStepCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (granted) MikaColors.HomeNeonGreen.copy(alpha = 0.18f) else MikaColors.HomeNeonCyan.copy(alpha = 0.2f))
-                .border(1.dp, if (granted) MikaColors.HomeNeonGreen else MikaColors.HomeNeonCyan, RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
+                .background(if (granted) LocalThemePalette.current.primary.copy(alpha = 0.18f) else LocalThemePalette.current.secondary.copy(alpha = 0.2f))
+                .border(1.dp, if (granted) LocalThemePalette.current.primary else LocalThemePalette.current.secondary, LocalThemePalette.current.shape(14))
                 .clickable(onClick = onGrant)
                 .padding(vertical = 13.dp),
             contentAlignment = Alignment.Center
@@ -589,7 +590,7 @@ private fun SpecialPermissionStepCard(
             Text(
                 text = if (granted) "✅ Allowed (tap to review)" else buttonLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    color = if (granted) MikaColors.HomeNeonGreen else MikaColors.HomeNeonCyan,
+                    color = if (granted) LocalThemePalette.current.primary else LocalThemePalette.current.secondary,
                     fontWeight = FontWeight.Bold
                 )
             )
@@ -606,9 +607,9 @@ private fun PermissionCheckRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(LocalThemePalette.current.shape(14))
             .background(Color(0x4410141A))
-            .border(1.dp, if (granted) MikaColors.HomeNeonGreen.copy(alpha = 0.45f) else MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, if (granted) LocalThemePalette.current.primary.copy(alpha = 0.45f) else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

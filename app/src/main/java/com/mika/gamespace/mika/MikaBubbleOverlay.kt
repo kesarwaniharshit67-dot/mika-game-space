@@ -63,6 +63,7 @@ import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 /**
  * Small draggable floating Mika bubble for use DURING games.
@@ -107,7 +108,8 @@ class MikaBubbleOverlay(
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
-                MikaTheme {
+                val repoPrefs by com.mika.gamespace.data.GameSpaceRepository.get(context).state.collectAsState()
+                MikaTheme(themeOption = repoPrefs.themeOption) {
                     MikaBubbleContent(
                         voiceEngine = voiceEngine,
                         onDrag = { dx, dy ->
@@ -216,12 +218,12 @@ private fun MikaBubbleContent(
         Box(
             modifier = Modifier
                 .size(50.dp)
-                .shadow(10.dp, CircleShape, ambientColor = MikaColors.HomeNeonCyan, spotColor = MikaColors.HomeNeonGreen)
+                .shadow(10.dp, CircleShape, ambientColor = LocalThemePalette.current.secondary, spotColor = LocalThemePalette.current.primary)
                 .clip(CircleShape)
-                .background(Color(0xE8131820))
+                .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.92f))
                 .border(
                     1.5.dp,
-                    if (voiceError != null) MikaColors.ModeProGamer else MikaColors.HomeNeonCyan,
+                    if (voiceError != null) MikaColors.ModeProGamer else LocalThemePalette.current.secondary,
                     CircleShape
                 )
                 .pointerInput(Unit) {
@@ -236,7 +238,7 @@ private fun MikaBubbleContent(
             Icon(
                 imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = mikaState.mikaName,
-                tint = if (voiceError != null) MikaColors.ModeProGamer else MikaColors.HomeNeonCyan,
+                tint = if (voiceError != null) MikaColors.ModeProGamer else LocalThemePalette.current.secondary,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -244,9 +246,9 @@ private fun MikaBubbleContent(
         Column(
             modifier = Modifier
                 .width(260.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xEC11151B))
-                .border(1.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                .clip(LocalThemePalette.current.shape(18))
+                .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.94f))
+                .border(1.dp, LocalThemePalette.current.secondary.copy(alpha = 0.65f), LocalThemePalette.current.shape(18))
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
@@ -263,7 +265,7 @@ private fun MikaBubbleContent(
             ) {
                 Text(
                     text = "${mikaState.mikaName} (3D off)",
-                    style = MaterialTheme.typography.labelMedium.copy(color = MikaColors.HomeNeonCyan, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelMedium.copy(color = LocalThemePalette.current.secondary, fontWeight = FontWeight.Bold)
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -278,7 +280,7 @@ private fun MikaBubbleContent(
                     Icon(
                         imageVector = if (mikaState.voiceEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = "Mute voice",
-                        tint = if (mikaState.voiceEnabled) MikaColors.HomeNeonGreen else MikaColors.TextMuted,
+                        tint = if (mikaState.voiceEnabled) LocalThemePalette.current.primary else MikaColors.TextMuted,
                         modifier = Modifier.size(16.dp).clickable {
                             val next = !mikaState.voiceEnabled
                             mem.setVoiceEnabled(next)
@@ -360,15 +362,15 @@ private fun MikaBubbleContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MikaColors.HomeNeonCyan.copy(alpha = 0.22f))
-                    .border(1.dp, MikaColors.HomeNeonCyan, RoundedCornerShape(12.dp))
+                    .clip(LocalThemePalette.current.shape(12))
+                    .background(LocalThemePalette.current.secondary.copy(alpha = 0.22f))
+                    .border(1.dp, LocalThemePalette.current.secondary, LocalThemePalette.current.shape(12))
                     .clickable { MikaListenActivity.launch(context) }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = "Speak", tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Mic, contentDescription = "Speak", tint = LocalThemePalette.current.secondary, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Push to talk", style = MaterialTheme.typography.labelMedium.copy(color = MikaColors.TextPrimary, fontWeight = FontWeight.Bold))
             }

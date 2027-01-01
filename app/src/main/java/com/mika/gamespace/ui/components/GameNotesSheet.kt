@@ -52,6 +52,7 @@ import com.mika.gamespace.data.GameNoteData
 import com.mika.gamespace.data.GameNotesStore
 import com.mika.gamespace.ui.theme.MikaColors
 import kotlin.random.Random
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,9 +121,9 @@ fun GameNotesSheet(
                         val active = game.packageName == selectedPkg
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) accent.copy(alpha = 0.2f) else MikaColors.TileSurface)
-                                .border(1.dp, if (active) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                                .clip(LocalThemePalette.current.shape(10))
+                                .background(if (active) accent.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                                .border(1.dp, if (active) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(10))
                                 .clickable { selectedPkg = game.packageName }
                                 .padding(horizontal = 12.dp, vertical = 7.dp)
                         ) {
@@ -139,9 +140,9 @@ fun GameNotesSheet(
                     val generalActive = selectedPkg == "_general"
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (generalActive) accent.copy(alpha = 0.2f) else MikaColors.TileSurface)
-                            .border(1.dp, if (generalActive) accent else MikaColors.CardBorderSubtle, RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
+                            .background(if (generalActive) accent.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
+                            .border(1.dp, if (generalActive) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(10))
                             .clickable { selectedPkg = "_general" }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
@@ -199,7 +200,7 @@ fun GameNotesSheet(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MikaColors.TileSurface)
+                        .background(LocalThemePalette.current.tileSurface)
                         .clickable { store.resetCounters(selectedPkg) }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -237,9 +238,9 @@ fun GameNotesSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(LocalThemePalette.current.shape(10))
                         .background(accent.copy(alpha = 0.14f))
-                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .border(1.dp, accent.copy(alpha = 0.45f), LocalThemePalette.current.shape(10))
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -262,7 +263,7 @@ fun GameNotesSheet(
                 maxLines = 8,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accent,
-                    unfocusedBorderColor = MikaColors.CardBorderSubtle,
+                    unfocusedBorderColor = LocalThemePalette.current.cardBorder,
                     focusedTextColor = MikaColors.TextPrimary,
                     unfocusedTextColor = MikaColors.TextPrimary,
                     cursorColor = accent
@@ -285,9 +286,9 @@ private fun CounterCard(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(LocalThemePalette.current.shape(14))
             .background(Color(0xFF1B2028))
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .border(1.dp, accent.copy(alpha = 0.35f), LocalThemePalette.current.shape(14))
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -336,9 +337,9 @@ private fun QuickLuckChip(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MikaColors.TileSurface)
-            .border(0.8.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(12.dp))
+            .clip(LocalThemePalette.current.shape(12))
+            .background(LocalThemePalette.current.tileSurface)
+            .border(0.8.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(12))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

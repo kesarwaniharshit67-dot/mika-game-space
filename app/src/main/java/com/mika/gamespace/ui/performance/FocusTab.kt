@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.mika.gamespace.data.PermissionsSnapshot
 import com.mika.gamespace.ui.state.Phase1UiState
 import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun FocusTab(
@@ -86,9 +87,9 @@ fun FocusTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(LocalThemePalette.current.shape(16))
                     .background(Color(0x552A2F36))
-                    .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                    .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -102,9 +103,9 @@ fun FocusTab(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(LocalThemePalette.current.shape(10))
                         .background(accent.copy(alpha = 0.2f))
-                        .border(1.dp, accent, RoundedCornerShape(10.dp))
+                        .border(1.dp, accent, LocalThemePalette.current.shape(10))
                         .clickable(onClick = onRequestContactsPermission)
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
@@ -178,9 +179,9 @@ fun FocusTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(LocalThemePalette.current.shape(16))
                         .background(Color(0x552A2F36))
-                        .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(16.dp))
+                        .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -194,9 +195,9 @@ fun FocusTab(
                     }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
                             .background(accent.copy(alpha = 0.2f))
-                            .border(1.dp, accent, RoundedCornerShape(10.dp))
+                            .border(1.dp, accent, LocalThemePalette.current.shape(10))
                             .clickable(onClick = onRequestPhonePermissions)
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {

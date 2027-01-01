@@ -47,7 +47,7 @@ import kotlin.math.sin
 fun LaunchPulseOverlay(
     gameLabel: String,
     accent: Color,
-    secondaryAccent: Color = MikaColors.HomeNeonCyan,
+    secondaryAccent: Color = com.mika.gamespace.ui.theme.LocalThemePalette.current.secondary,
     onLaunchNow: () -> Unit,
     onFinished: () -> Unit
 ) {

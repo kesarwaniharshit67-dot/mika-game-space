@@ -37,6 +37,7 @@ import com.mika.gamespace.ui.state.RefreshRateChoice
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.tilePressScale
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun DisplayTab(
@@ -59,9 +60,9 @@ fun DisplayTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(MikaColors.CardSurface)
-                .border(1.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(26.dp))
+                .clip(LocalThemePalette.current.shape(26))
+                .background(LocalThemePalette.current.cardSurface)
+                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(26))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -98,7 +99,7 @@ fun DisplayTab(
                 RefreshRateChoice.entries.forEach { choice ->
                     val selected = state.refreshRateChoice == choice
                     val borderColor by animateColorAsState(
-                        targetValue = if (selected) accent else MikaColors.CardBorderSubtle,
+                        targetValue = if (selected) accent else LocalThemePalette.current.cardBorder,
                         animationSpec = MikaMotion.accentCrossfadeSpec(state.reduceEffects),
                         label = "dispBorder"
                     )
@@ -115,13 +116,13 @@ fun DisplayTab(
                             .tilePressScale(reduceEffects = state.reduceEffects)
                             .shadow(
                                 elevation = if (selected && !state.reduceEffects) 10.dp else 0.dp,
-                                shape = RoundedCornerShape(18.dp),
+                                shape = LocalThemePalette.current.shape(18),
                                 ambientColor = accent.copy(alpha = 0.45f),
                                 spotColor = accent.copy(alpha = 0.45f)
                             )
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(LocalThemePalette.current.shape(18))
                             .background(bgColor)
-                            .border(if (selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(18.dp))
+                            .border(if (selected) 2.dp else 1.dp, borderColor, LocalThemePalette.current.shape(18))
                             .clickable {
                                 onSelectChoice(choice)
                                 runCatching {

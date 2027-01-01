@@ -36,8 +36,10 @@ import androidx.compose.ui.unit.sp
 import com.mika.gamespace.data.GameEntry
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.state.Phase1UiState
+import com.mika.gamespace.ui.theme.LocalThemePalette
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.brandAccent
+import com.mika.gamespace.ui.theme.palette
 
 @Composable
 fun SidebarMeTab(
@@ -61,13 +63,14 @@ fun SidebarMeTab(
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)
         )
 
+        val meTp = com.mika.gamespace.ui.theme.LocalThemePalette.current
         // Theme selector
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MikaColors.TileSurface)
-                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clip(meTp.shape(14))
+                .background(meTp.tileSurface)
+                .border(0.8.dp, meTp.cardBorder, meTp.shape(14))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -76,36 +79,40 @@ fun SidebarMeTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 AppThemeOption.entries.forEach { option ->
                     val selected = state.themeOption == option
-                    val dotColor = option.brandAccent()
+                    val optPal = option.palette()
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) dotColor.copy(alpha = 0.2f) else Color(0x55181C22))
+                            .clip(optPal.shape(10))
+                            .background(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(optPal.bgTop, optPal.bgMid)
+                                )
+                            )
                             .border(
-                                1.dp,
-                                if (selected) dotColor else Color(0x20FFFFFF),
-                                RoundedCornerShape(10.dp)
+                                width = if (selected) 1.8.dp else 0.8.dp,
+                                color = if (selected) optPal.primary else optPal.cardBorder,
+                                shape = optPal.shape(10)
                             )
                             .clickable { onSelectTheme(option) }
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(9.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(dotColor)
+                                .background(optPal.primary)
                         )
                         Text(
-                            text = option.label.split(" ").first(),
+                            text = option.label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) dotColor else MikaColors.TextPrimary
+                                color = if (selected) optPal.primary else MikaColors.TextPrimary
                             )
                         )
                     }
@@ -117,9 +124,9 @@ fun SidebarMeTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MikaColors.TileSurface)
-                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -164,9 +171,9 @@ fun SidebarMeTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MikaColors.TileSurface)
-                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
                 .clickable(onClick = onMikaClick)
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -187,9 +194,9 @@ fun SidebarMeTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MikaColors.TileSurface)
-                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -200,9 +207,9 @@ fun SidebarMeTab(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) accent.copy(alpha = 0.2f) else Color(0x55181C22))
-                            .border(1.dp, if (selected) accent else Color(0x20FFFFFF), RoundedCornerShape(10.dp))
+                            .clip(LocalThemePalette.current.shape(10))
+                            .background(if (selected) accent.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface.copy(alpha = 0.7f))
+                            .border(1.dp, if (selected) accent else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(10))
                             .clickable { com.mika.gamespace.data.AppLanguageStore.set(meCtx, lang) }
                             .padding(vertical = 7.dp),
                         contentAlignment = Alignment.Center
@@ -223,9 +230,9 @@ fun SidebarMeTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MikaColors.TileSurface)
-                .border(0.5.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                .clip(LocalThemePalette.current.shape(14))
+                .background(LocalThemePalette.current.tileSurface)
+                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
                 .clickable {
                     val summary = com.mika.gamespace.data.CrashReportStore.buildDeviceSummary(meCtx)
                     val opened = com.mika.gamespace.data.CrashReportStore.openGitHubIssue(
@@ -257,9 +264,9 @@ fun SidebarMeTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MikaColors.TileSurface)
-                    .border(0.5.dp, MikaColors.CardBorderSubtle, RoundedCornerShape(14.dp))
+                    .clip(LocalThemePalette.current.shape(14))
+                    .background(LocalThemePalette.current.tileSurface)
+                    .border(0.5.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
                     .clickable(onClick = onHideOverlay)
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -64,6 +64,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import com.mika.gamespace.ui.theme.LocalThemePalette
 
 data class IncomingCallInfo(
     val displayName: String,
@@ -231,10 +232,10 @@ private fun CallPromptCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .shadow(14.dp, RoundedCornerShape(20.dp))
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xF212161E))
-            .border(1.2.dp, MikaColors.HomeNeonCyan.copy(alpha = 0.75f), RoundedCornerShape(20.dp))
+            .shadow(14.dp, LocalThemePalette.current.shape(20))
+            .clip(LocalThemePalette.current.shape(20))
+            .background(LocalThemePalette.current.panelSurface.copy(alpha = 0.95f))
+            .border(1.2.dp, LocalThemePalette.current.secondary.copy(alpha = 0.75f), LocalThemePalette.current.shape(20))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -248,16 +249,16 @@ private fun CallPromptCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(MikaColors.HomeNeonCyan.copy(alpha = 0.18f)),
+                        .background(LocalThemePalette.current.secondary.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.PhoneInTalk, contentDescription = null, tint = MikaColors.HomeNeonCyan, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.PhoneInTalk, contentDescription = null, tint = LocalThemePalette.current.secondary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         text = "Call uthaun?",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MikaColors.HomeNeonCyan)
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = LocalThemePalette.current.secondary)
                     )
                     Text(
                         text = info.displayName,
@@ -289,7 +290,7 @@ private fun CallPromptCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(LocalThemePalette.current.shape(12))
                     .background(MikaColors.StatusGoodGreen)
                     .clickable(onClick = onAccept)
                     .padding(vertical = 9.dp),
@@ -303,7 +304,7 @@ private fun CallPromptCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(LocalThemePalette.current.shape(12))
                     .background(MikaColors.ModeProGamer)
                     .clickable(onClick = onReject)
                     .padding(vertical = 9.dp),
@@ -316,7 +317,7 @@ private fun CallPromptCard(
             }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(LocalThemePalette.current.shape(12))
                     .background(Color(0x552A3038))
                     .clickable(onClick = onIgnore)
                     .padding(horizontal = 14.dp, vertical = 9.dp),
