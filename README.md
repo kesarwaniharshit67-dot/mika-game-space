@@ -4,6 +4,12 @@
 
 # Mika Game Space
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-34ebd8.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/kesarwaniharshit67-dot/mika-game-space?color=4cbeff)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3ddc84.svg)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/latest)
+[![CI](https://github.com/kesarwaniharshit67-dot/mika-game-space/actions/workflows/ci.yml/badge.svg)](https://github.com/kesarwaniharshit67-dot/mika-game-space/actions/workflows/ci.yml)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-34ebd8.svg)](CONTRIBUTING.md)
+
 A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-game side bar, thermal/RAM stability guard, and optional **Mika AI** companion — built with Kotlin, Jetpack Compose, and Coroutines.
 
 - **No root, no Shizuku, no proprietary vendor APIs**
@@ -201,7 +207,20 @@ Contributions and real-device test reports are welcome!
 
 ---
 
+## For Developers & Contributors
+
+This repository is free and open source under the **MIT License** — fork, learn, extend, and build your own APK freely.
+
+- **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Codebase map & brain/overlay architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Community Q&A & device reports:** [GitHub Discussions](https://github.com/kesarwaniharshit67-dot/mika-game-space/discussions) · [Issues](https://github.com/kesarwaniharshit67-dot/mika-game-space/issues)
+- **Security & vulnerability reports:** [SECURITY.md](SECURITY.md)
+- **Code of Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Privacy guarantees:** [PRIVACY.md](PRIVACY.md)
+
+---
+
 ## Licenses
 
 - Code: [MIT License](LICENSE)
-- Third-party libraries & 3D assets: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Third-party libraries, fonts & 3D assets: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
