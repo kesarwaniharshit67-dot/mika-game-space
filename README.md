@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/hero-banner.png" alt="Mika Game Space v3.7.5 — Privacy-first Android Gaming Hub" width="100%" />
+</p>
+
 # Mika Game Space
 
 A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-game side bar, thermal/RAM stability guard, and optional **Mika AI** companion — built with Kotlin, Jetpack Compose, and Coroutines.
@@ -6,6 +10,20 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 - **No ads, no analytics, no fake FPS numbers, no enemy detection, no aim assist, no auto-tap**
 - **Works offline without an API key or Mika AI**
 - **Adaptive across devices:** runtime hardware/RAM detection (`Build.MODEL`, total RAM, `isLowRamDevice`), Android 8.0+ compatibility guards, and low-RAM mode (3D Mika defaults OFF on ≤4 GB / low-RAM devices)
+
+## Promo Trailer & Showcase
+
+<p align="center">
+  <a href="docs/media/mika-gamespace-v3.7.5-promo.mp4">
+    <img src="docs/media/promo-preview.gif" alt="Mika Game Space v3.7.5 Promo Preview — Click for 1080p MP4 with audio" width="78%" />
+  </a>
+  <br />
+  <sub><em>Click preview above for the full <strong>33s 1080p MP4 trailer with audio</strong> (4.7 MB): <a href="docs/media/mika-gamespace-v3.7.5-promo.mp4">mika-gamespace-v3.7.5-promo.mp4</a></em></sub>
+</p>
+
+| Real App Screenshots | What's New (`v3.7.5`) | Optional Mika AI Companion |
+| :---: | :---: | :---: |
+| <img src="docs/media/showcase-console.png" alt="Console X & Honest Performance screenshots" width="100%" /> | <img src="docs/media/showcase-features.png" alt="v3.7.5 Liquid Glass Feature Grid" width="100%" /> | <img src="docs/media/showcase-mika.png" alt="Optional Mika AI Companion" width="100%" /> |
 
 ## Download (Direct from GitHub Releases)
 
