@@ -1,8 +1,6 @@
 package com.mika.gamespace.ui.performance
 
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SimCard
@@ -40,6 +37,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,13 +45,15 @@ import androidx.compose.ui.unit.sp
 import com.mika.gamespace.data.DeviceStats
 import com.mika.gamespace.stats.DeviceStatsMonitor
 import com.mika.gamespace.ui.state.Phase1UiState
+import com.mika.gamespace.ui.theme.LocalThemePalette
 import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.liquidGlassSurface
+import com.mika.gamespace.ui.theme.liquidPressGlow
 import com.mika.gamespace.ui.theme.pingStatusColor
 import com.mika.gamespace.ui.theme.tilePressScale
 import com.mika.gamespace.ultron.MikaNetGuardService
 import kotlin.math.max
 import kotlin.math.roundToInt
-import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun NetworkTab(
@@ -67,6 +67,8 @@ fun NetworkTab(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val tp = LocalThemePalette.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scrollState = rememberScrollState()
     val netGuardState by MikaNetGuardService.state.collectAsState()
     val pingColor = pingStatusColor(stats.pingMs)
@@ -81,24 +83,20 @@ fun NetworkTab(
     }
     val linePath = androidx.compose.runtime.remember { Path() }
     val fillPath = androidx.compose.runtime.remember { Path() }
-    // Keep neutral cyan for buttons when Pro Gamer red is active so red stays warning/mode-only
-    val btnAccent = if (accent == MikaColors.ModeProGamer) com.mika.gamespace.ui.theme.LocalThemePalette.current.secondary else accent
+    val btnAccent = if (accent == MikaColors.ModeProGamer) tp.secondary else accent
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    val pingGraphCard: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = mod
+                .liquidGlassSurface(
+                    shape = tp.shape(22),
+                    baseColor = tp.cardSolid,
+                    accent = pingColor,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -129,13 +127,12 @@ fun NetworkTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(144.dp)
-                    .clip(LocalThemePalette.current.shape(14))
+                    .clip(tp.shape(14))
                     .background(Color(0x5512161B)),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize().padding(vertical = 12.dp, horizontal = 8.dp)) {
                     val maxMs = max(140, maxPing ?: 140).toFloat()
-                    // Threshold guides: 60 ms good (green) and 120 ms high (amber)
                     val guide60Y = size.height * (1f - (60f / maxMs).coerceIn(0f, 1f) * 0.9f) - size.height * 0.05f
                     drawLine(
                         color = MikaColors.StatusGoodGreen.copy(alpha = 0.28f),
@@ -217,7 +214,6 @@ fun NetworkTab(
                 }
             }
 
-            // Real collected samples summary
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -242,124 +238,150 @@ fun NetworkTab(
                 )
             }
         }
+    }
 
-        SettingsToggleCard(
-            title = "Live ping probe",
-            subtitle = "Zero-payload TCP connect check to 1.1.1.1:443 / 8.8.8.8:443 while Mika Game Space or the panel is open (1s fast polling on this tab; up to 120 samples).",
-            checked = livePingEnabled,
-            accent = btnAccent,
-            onCheckedChange = onToggleLivePing
-        )
-
-        // Net Guard local VPN firewall (OFF by default, honest internet warning + live status)
+    val controlsColumn: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(
-                    1.dp,
-                    if (netGuardState.isActive) MikaColors.StatusGoodGreen.copy(alpha = 0.65f)
-                    else LocalThemePalette.current.cardBorder,
-                    LocalThemePalette.current.shape(22)
-                )
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = mod,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SettingsToggleCard(
-                title = "Net Guard (local VPN firewall)",
-                subtitle = "Default OFF. On-device VPN active game ke alawa baaki background apps ka net drop karta hai. One-time VPN consent chahiye.",
-                checked = netGuardEnabled,
+                title = "Live ping probe",
+                subtitle = "Zero-payload TCP connect check to 1.1.1.1:443 / 8.8.8.8:443 while app or panel is open (1s fast polling on this tab; up to 120 samples).",
+                checked = livePingEnabled,
                 accent = btnAccent,
-                onCheckedChange = onToggleNetGuard
+                onCheckedChange = onToggleLivePing
             )
-            // Mandatory honest warning: other apps lose internet while Net Guard is on
-            Text(
-                text = "⚠ Warning: Net Guard ON rehne par baaki saare apps (YouTube, Instagram, browser, Play Store) ka internet band ho jata hai. Sirf active game, Mika, Google TTS, GMS aur WhatsApp allowed rehte hain.",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = MikaColors.StatusWarnAmber
-                ),
+
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(LocalThemePalette.current.shape(10))
-                    .background(Color(0x26F59E0B))
-                    .border(0.8.dp, MikaColors.StatusWarnAmber.copy(alpha = 0.45f), LocalThemePalette.current.shape(10))
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
-            )
+                    .liquidGlassSurface(
+                        shape = tp.shape(22),
+                        baseColor = tp.cardSolid,
+                        accent = if (netGuardState.isActive) MikaColors.StatusGoodGreen else btnAccent,
+                        alpha = 0.56f,
+                        reduceEffects = state.reduceEffects
+                    )
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SettingsToggleCard(
+                    title = "Net Guard (local VPN firewall)",
+                    subtitle = "Default OFF. On-device VPN active game ke alawa baaki background apps ka net drop karta hai. One-time VPN consent chahiye.",
+                    checked = netGuardEnabled,
+                    accent = btnAccent,
+                    onCheckedChange = onToggleNetGuard
+                )
+                Text(
+                    text = "⚠ Warning: Net Guard ON rehne par baaki saare apps (YouTube, Instagram, browser, Play Store) ka internet band ho jata hai. Sirf active game, Mika, Google TTS, GMS aur WhatsApp allowed rehte hain.",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.StatusWarnAmber),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tp.shape(10))
+                        .background(Color(0x26F59E0B))
+                        .border(0.8.dp, MikaColors.StatusWarnAmber.copy(alpha = 0.45f), tp.shape(10))
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (netGuardState.isActive) {
+                            "Status: ACTIVE (${netGuardState.allowedGamePackage ?: "--"})"
+                        } else if (netGuardEnabled) {
+                            "Status: Armed (waiting for game)"
+                        } else {
+                            "Status: Off"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (netGuardState.isActive) MikaColors.StatusGoodGreen else MikaColors.TextSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "Blocked: ${netGuardState.blockedPacketsCount} pkts",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MikaColors.TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                if (!netGuardState.lastError.isNullOrBlank()) {
+                    Text(
+                        text = netGuardState.lastError.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFFFB4C0))
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = if (netGuardState.isActive) {
-                        "Status: ACTIVE (${netGuardState.allowedGamePackage ?: "--"})"
-                    } else if (netGuardEnabled) {
-                        "Status: Armed (waiting for game)"
-                    } else {
-                        "Status: Off"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = if (netGuardState.isActive) MikaColors.StatusGoodGreen else MikaColors.TextSecondary,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                NetworkShortcutButton(
+                    icon = Icons.Rounded.Wifi,
+                    title = "Internet panel",
+                    accent = btnAccent,
+                    reduceEffects = state.reduceEffects,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (!com.mika.gamespace.profile.SystemControlHelper.openInternetPanel(context)) {
+                            onShowMessage("Internet panel open nahi ho paya.")
+                        }
+                    }
                 )
-                Text(
-                    text = "Blocked: ${netGuardState.blockedPacketsCount} pkts",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MikaColors.TextPrimary,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-            if (!netGuardState.lastError.isNullOrBlank()) {
-                Text(
-                    text = netGuardState.lastError.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFFFB4C0))
+                NetworkShortcutButton(
+                    icon = Icons.Rounded.SimCard,
+                    title = "SIM settings",
+                    accent = btnAccent,
+                    reduceEffects = state.reduceEffects,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (!com.mika.gamespace.profile.SystemControlHelper.openSimSettings(context)) {
+                            onShowMessage("SIM settings open nahi ho payi.")
+                        }
+                    }
                 )
             }
-        }
 
+            Text(
+                text = "Android bina system privileges ke Wi-Fi ya SIM auto-switch allow nahi karta — isliye yeh buttons seedha system settings kholte hain.",
+                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted),
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+    }
+
+    if (isLandscape) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            NetworkShortcutButton(
-                icon = Icons.Rounded.Wifi,
-                title = "Internet panel",
-                accent = btnAccent,
-                reduceEffects = state.reduceEffects,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (!com.mika.gamespace.profile.SystemControlHelper.openInternetPanel(context)) {
-                        onShowMessage("Internet panel open nahi ho paya.")
-                    }
-                }
-            )
-            NetworkShortcutButton(
-                icon = Icons.Rounded.SimCard,
-                title = "SIM settings",
-                accent = btnAccent,
-                reduceEffects = state.reduceEffects,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (!com.mika.gamespace.profile.SystemControlHelper.openSimSettings(context)) {
-                        onShowMessage("SIM settings open nahi ho payi.")
-                    }
-                }
-            )
+            pingGraphCard(Modifier.weight(0.48f))
+            controlsColumn(Modifier.weight(0.52f))
         }
-
-        Text(
-            text = "Android bina system privileges ke Wi-Fi ya SIM auto-switch allow nahi karta — isliye yeh buttons seedha system settings kholte hain.",
-            style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted),
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            pingGraphCard(Modifier.fillMaxWidth())
+            controlsColumn(Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -380,14 +402,20 @@ private fun NetworkShortcutButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val tp = LocalThemePalette.current
     Row(
         modifier = modifier
             .tilePressScale(reduceEffects = reduceEffects)
-            .clip(LocalThemePalette.current.shape(18))
-            .background(LocalThemePalette.current.cardSurface)
-            .border(1.dp, accent.copy(alpha = 0.45f), LocalThemePalette.current.shape(18))
+            .liquidPressGlow(reduceEffects = reduceEffects)
+            .liquidGlassSurface(
+                shape = tp.shape(18),
+                baseColor = tp.cardSolid,
+                accent = accent,
+                alpha = 0.50f,
+                reduceEffects = reduceEffects
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {

@@ -117,7 +117,7 @@ class DeviceStatsMonitor private constructor(context: Context) {
                         sampleSystemStats()
                         delay(STATS_INTERVAL_MS)
                     } else {
-                        delay(10_000L)
+                        delay(30_000L)
                     }
                 }
             }
@@ -133,7 +133,7 @@ class DeviceStatsMonitor private constructor(context: Context) {
             while (isActive) {
                 val intervalMs = if (fastPing) PING_FAST_INTERVAL_MS else PING_IDLE_INTERVAL_MS
                 if (!isScreenInteractive()) {
-                    delay(8_000L)
+                    delay(30_000L)
                     continue
                 }
                 if (!repo.state.value.livePingEnabled) {

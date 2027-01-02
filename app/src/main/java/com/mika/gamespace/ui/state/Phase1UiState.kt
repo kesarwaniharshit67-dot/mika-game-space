@@ -95,6 +95,7 @@ enum class ToolTileId(val label: String) {
     DND("DND"),
     CHAMPIONSHIP_MODE("Championship mode"),
     STATS_PILL("Stats pill"),
+    SCREEN_FILTER("Filter"),
     TIMERS("Timers"),
     GAME_NOTES("Notes & tally"),
     GALLERY("My Moments"),
@@ -133,6 +134,8 @@ data class Phase1UiState(
     val brightnessLocked: Boolean = false,
     val activeToolTiles: Set<ToolTileId> = emptySet(),
     val championshipModeActive: Boolean = false,
+    val screenFilterLabel: String = "Off",
+    val screenDimLevel: Float = 0f,
 
     // Honest Phase 1 unavailable metrics — rendered strictly as "--"
     val batteryPercent: Int? = null,

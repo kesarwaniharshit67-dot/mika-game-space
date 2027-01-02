@@ -9,22 +9,31 @@ A lightweight, privacy-first **Android 8.0+ (API 26+)** gaming hub, floating in-
 
 ## Download (Direct from GitHub Releases)
 
-- **Direct APK (`v3.6.0`, Android 8.0+, 42.7 MB):** [Download MikaGameSpace-v3.6.0-public.apk](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/download/v3.6.0/MikaGameSpace-v3.6.0-public.apk)
+- **Direct APK (`v3.7.5`, Android 8.0+, 42.8 MB):** [Download MikaGameSpace-v3.7.5-public.apk](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/download/v3.7.5/MikaGameSpace-v3.7.5-public.apk)
 - **Releases page:** [GitHub Releases (Latest)](https://github.com/kesarwaniharshit67-dot/mika-game-space/releases/latest)
-- **APK SHA-256:** `903f2f0a32a6824955ea1e1fc6e8ba5d7d3f10c9f69ced2aac6ea7fffc0ef302`
+- **APK SHA-256:** `8ab10bd4487aae19d7311b4577f778a67fd8ae628c7541de4a59485805eb4e73`
 - **Signing Cert SHA-256:** `e4b79b6a52830bdfe4aa3f9eff43a6d009efdaf68293d75414d3559542bb10ae`
+
+*(Same persistent signing key — installs directly over `v3.1.0–v3.6.0`. Public APK bundles only the 2 verified-license 3D outfits: `model.glb` and `whitedress.glb`; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).)*
 
 ---
 
 ## Features
 
+- **Landscape Console X, Liquid Glass UI, Per-Game Filters & Battery Drain Fix (`v3.7.0 → v3.7.5`):**
+  - **Full landscape experience (`sensorLandscape`):** Console X 3D swipe game carousel (`ConsoleHomeView`), automatic game detection (`GameAutoDetector`), **Orbitron** + **Oxanium** variable fonts (`SIL OFL 1.1`), Classic Landscape Home redesign with a **Last Match Quick Badge**, and 2-column responsive tabs/sheets (`sheetMaxWidth = 860.dp`).
+  - **Liquid Glass UI (`LiquidGlass.kt`):** ambient mesh backdrop, specular hairline glass cards, frosted overlays, and refined spacing across Home, Setup, Performance tabs, Sidebar tabs, and sheets — automatically staying lightweight on low-end / hot / Power Saving devices.
+  - **Per-game visual screen filter & dimmer (`ScreenFilterOverlay`):** pure local non-touchable tint presets (`Off`, `Warm`, `Crisp`, `Vivid`, `Night`) saved per game, auto-applied on launch/exit, **`SCREEN_FILTER` Sidebar tile**, **`0–40%` Screen Dimmer slider**, and **8 filter voice commands**. Never reads or modifies game files or captures screen data.
+  - **Safe Graphics & Sensitivity Guide (`GraphicsGuideCatalog` / `GraphicsGuideSheet`):** per-game visual recommendations + capped sliders for touch/swipe guidance (no box typing, no fake FPS/sensitivity hacks or system touch-driver changes) plus auto-apply badge and Reset.
+  - **Background battery drain fix (`v3.7.2`):** event-driven polling replacing redundant background loops and zero silent tracking/telemetry anywhere in the app.
+  - **Floating 3D Mika flicker fix (`v3.7.1`):** `preserveDrawingBuffer: true`, immediate first posed frame, `setTimeout -> rAF` pacing for low-FPS overlays (`≤20 FPS` in-game), `webglcontextlost` recovery, `onModelReady` sync, and stopped the `EliteUltron` PSS kill loop.
+  - Verified with `ConsoleModeTest` & `MikaV35CoreTest` (**28/28 unit tests**, **0 lint errors**).
 - **Multi-Brand Android 13–17 Restricted Settings Guide, Real 120/144 Hz & Studio FPS Clarity (`v3.6.0`):**
   - **Android 13–17 Restricted Settings unlock UI (`BrandCompatibilityGuide`):** when **Display over other apps**, **Usage access**, or **DND access** is greyed out on sideloaded APKs (`"App was denied access"`), Setup, Controls, and Focus tabs now show brand-specific steps (OPPO/ColorOS, OnePlus/OxygenOS, Realme UI, Xiaomi/HyperOS, Samsung/One UI, vivo/Funtouch/OriginOS, Infinix/Tecno/itel, Huawei/Honor, Pixel/Moto/Lava/Stock) plus a direct **`Open App Info (⋮ → Allow restricted settings)`** button. Never claims to bypass Android security checks programmatically.
   - **Removed hardcoded `90 Hz` ceiling:** `DeviceCapabilities` now reads real `supportedRefreshRates`, `MikaAutoOptimizer` preserves `120 Hz`/`144 Hz`, `UltronEngine.targetFps()`, `MikaMemoryStore`, `mika_3d_overlay.html`, and `MikaScreen` expose real display-supported FPS chips (`30 | 60 | 90 | 120 | 144`) in Studio while keeping in-game floating 3D strictly capped `≤20 FPS`.
   - **Entry-GPU tuning even on 8 GB RAM variants:** `DeviceCapabilities.isEntryGpuSoc()` detects entry GPUs (e.g., Dimensity 6300 / `MT6835` Mali-G57 MC2, Dimensity 700 / `MT6833`, Helio G-series, Snapdragon 4 Gen / 680 / 695, Unisoc) so auto-optimizer tunes default Studio target to **60 FPS** and **1.75× max DPR** instead of targeting 90 FPS at 2.5× DPR.
   - **Clear `Target` vs `Live` FPS pill + info dialog:** explains OS WebView 60 Hz caps (ColorOS 17, HyperOS, etc.) and GPU limits honestly, with quick `"Use 60 FPS"` and `"Display Settings"` buttons.
   - **Studio window Hz sync + Android 15–17 FGS hardening:** `MikaScreen` applies selected Studio Hz to the Activity window and restores Display tab choice on exit; `SidebarOverlayService` records an honest runtime fallback if Android 15–17 blocks a background foreground service start.
-  - Verified with `BrandCompatibilityTest` (**21/21 unit tests**, **0 lint errors**).
 - **Core Stability, 3D Anti-Flap Fix, Full Voice Control & Creator Fix (`v3.5.0`):**
   - **Fixed 3D Mika ON/OFF blinking bug:** raised `EliteUltron` own-app PSS ceiling (`190 MB` → `310 MB`), synchronized `EliteUltron` RAM guard with `UltronEngine.notifyExternal3dPause()`, added **30s re-enable cooldown + temp/RAM hysteresis**, added transient system-overlay filter + **4s game-exit debounce** in `DeviceSensorBridge`, switched `FloatingMikaController` to `LOAD_DEFAULT` + `onRenderProcessGone` recovery + screen-bounds clamping, and moved `inMikaStudio` gating to `ON_STOP`/`ON_START`.
   - **Fixed developer attribution:** deterministic offline answer in `MikaBrain`, `MikaCommandRegistry`, `brain.js`, `config.json`, and explicit `MikaAiClient` system prompt now always credit **Harshit Kesarwani** (never phone OEM brands).
@@ -154,16 +163,19 @@ Open **Mika AI** → **Brain / Voice settings** and paste your own API key (Gemi
 ## Testing Status (Honest)
 
 ### Tested (Automated / Build VM)
-- Unit tests (`gradle testDebugUnitTest` — 21/21 passing: `BrandCompatibilityTest`, `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `MikaV35CoreTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
-- Android Lint (`gradle lintDebug` — 0 errors, 45 warnings)
-- R8 minified release build (`gradle assembleRelease`) & APK manifest/signature checks
-- JavaScript syntax check (`node --check`) on Mika viewer scripts
+- Unit tests (`gradle testDebugUnitTest` — **28/28 passing**: `BrandCompatibilityTest`, `ConsoleModeTest`, `CrashAndLanguageTest`, `DeviceAutoOptimizerTest`, `MikaV35CoreTest`, `Phase4WatcherTest` & `ThemePaletteTest`)
+- Android Lint (`gradle lintDebug` — **0 errors, 46 warnings**)
+- R8 minified release build (`gradle assembleRelease`) with `vcsInfo { include = false }` (no `META-INF/version-control-info.textproto`), verified signature, manifest (`QUERY_ALL_PACKAGES` absent), and 2-GLB asset check (`model.glb`, `whitedress.glb` only)
+- JavaScript syntax check (`node --check`) on Mika viewer module script
 
-### NOT Tested (Needs Real Physical Devices)
-- Cold start timing & 90/120 Hz smoothness on real phones (including Android 17 / ColorOS 17 after `v3.6.0` changes)
-- Real 30-minute gaming session (thermals, RAM, battery drain, FPS impact)
-- Portrait/landscape overlay & display cutout positioning across OEM ROMs
-- Android 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 physical device behavior (Restricted Settings unlock flow, legacy storage, call screening, `endCall()`, MediaProjection landscape capture)
+### Confirmed on Maintainer's Physical Device (`v3.7.5`)
+- Background battery drain fix verified resolved and core `v3.7.5` features working on maintainer's test device
+
+### NOT Tested (Needs Broad Physical Device Testing)
+- Cold start timing & 90/120 Hz smoothness across other OEMs/ROMs (OPPO/ColorOS, HyperOS, One UI, Funtouch, XOS)
+- Formal 30-minute benchmarked gaming session (thermals, RAM, FPS impact) across low-RAM (≤4 GB) phones
+- Portrait/landscape overlay & display cutout positioning across different screen ratios and notches
+- Android 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 edge cases (Restricted Settings unlock flow, legacy storage, call screening, `endCall()`, MediaProjection landscape capture, 16 KB page-size kernels)
 - Live cloud AI / TTS voice round-trip, SpeechRecognizer push-to-talk, and real-match OCR banner detection
 - Net Guard VPN on live Wi-Fi / 4G / 5G mobile networks and reboot restoration
 

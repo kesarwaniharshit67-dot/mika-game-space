@@ -58,17 +58,49 @@ class GameSpaceRepository private constructor(context: Context) {
 
     fun addGame(packageName: String, label: String) {
         update { current ->
-            if (current.games.any { it.packageName == packageName }) return@update current
+            val nextDismissed = current.dismissedGamePackages - packageName
+            if (current.games.any { it.packageName == packageName }) {
+                return@update current.copy(dismissedGamePackages = nextDismissed)
+            }
             val entry = GameEntry(
                 packageName = packageName,
                 label = label,
-                mode = current.defaultMode
+                mode = current.defaultMode,
+                autoDetected = false
             )
             current.copy(
                 games = current.games + entry,
-                selectedGamePackage = current.selectedGamePackage ?: packageName
+                selectedGamePackage = current.selectedGamePackage ?: packageName,
+                dismissedGamePackages = nextDismissed
             )
         }
+    }
+
+    /** Adds newly auto-detected games while honoring games the user explicitly removed. Returns added count. */
+    fun addGamesAutoDetected(detected: List<DetectedGame>, ignoreDismissed: Boolean = false): Int {
+        var addedCount = 0
+        update { current ->
+            val existing = current.games.map { it.packageName }.toSet()
+            val blocked = if (ignoreDismissed) emptySet() else current.dismissedGamePackages
+            val toAdd = detected.filter { it.packageName !in existing && it.packageName !in blocked }
+            if (toAdd.isEmpty()) return@update current
+            addedCount = toAdd.size
+            val newEntries = toAdd.map { d ->
+                GameEntry(
+                    packageName = d.packageName,
+                    label = d.label,
+                    mode = current.defaultMode,
+                    autoDetected = true
+                )
+            }
+            val nextGames = current.games + newEntries
+            current.copy(
+                games = nextGames,
+                selectedGamePackage = current.selectedGamePackage ?: nextGames.firstOrNull()?.packageName,
+                dismissedGamePackages = if (ignoreDismissed) emptySet() else current.dismissedGamePackages
+            )
+        }
+        return addedCount
     }
 
     fun removeGame(packageName: String) {
@@ -79,8 +111,72 @@ class GameSpaceRepository private constructor(context: Context) {
             } else {
                 current.selectedGamePackage
             }
-            current.copy(games = nextGames, selectedGamePackage = nextSelected)
+            current.copy(
+                games = nextGames,
+                selectedGamePackage = nextSelected,
+                dismissedGamePackages = current.dismissedGamePackages + packageName
+            )
         }
+    }
+
+    fun setConsoleModeEnabled(enabled: Boolean) = update { it.copy(consoleModeEnabled = enabled) }
+
+    fun setScreenFilter(preset: ScreenFilterPreset, strength: Float, dim: Float) {
+        val safeStrength = strength.coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_FILTER_STRENGTH)
+        val safeDim = dim.coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_DIM_LEVEL)
+        update {
+            it.copy(
+                screenFilterPreset = preset,
+                screenFilterStrength = safeStrength,
+                screenDimLevel = safeDim
+            )
+        }
+    }
+
+    fun effectiveFilterFor(packageName: String?): ScreenFilterConfig {
+        val cur = _state.value
+        val perGame = packageName?.let { cur.perGameFilters[it] }
+        return perGame ?: ScreenFilterConfig(
+            preset = cur.screenFilterPreset,
+            strength = cur.screenFilterStrength,
+            dim = cur.screenDimLevel
+        )
+    }
+
+    fun setGameFilter(
+        packageName: String?,
+        preset: ScreenFilterPreset,
+        strength: Float,
+        dim: Float
+    ) {
+        val cfg = ScreenFilterConfig(
+            preset = preset,
+            strength = strength.coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_FILTER_STRENGTH),
+            dim = dim.coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_DIM_LEVEL)
+        )
+        if (packageName.isNullOrBlank()) {
+            setScreenFilter(cfg.preset, cfg.strength, cfg.dim)
+        } else {
+            update { cur ->
+                cur.copy(perGameFilters = cur.perGameFilters + (packageName to cfg))
+            }
+        }
+    }
+
+    fun clearGameFilter(packageName: String) {
+        update { cur ->
+            if (packageName !in cur.perGameFilters) cur
+            else cur.copy(perGameFilters = cur.perGameFilters - packageName)
+        }
+    }
+
+    fun cycleScreenFilter(packageName: String?): ScreenFilterConfig {
+        val current = effectiveFilterFor(packageName)
+        val nextPreset = current.preset.next()
+        val nextStrength = if (nextPreset == ScreenFilterPreset.OFF) current.strength else current.strength.coerceAtLeast(0.20f)
+        val nextDim = if (nextPreset == ScreenFilterPreset.OFF) 0f else current.dim
+        setGameFilter(packageName, nextPreset, nextStrength, nextDim)
+        return ScreenFilterConfig(nextPreset, nextStrength, nextDim)
     }
 
     fun selectGame(packageName: String) = update { it.copy(selectedGamePackage = packageName) }
@@ -190,6 +286,7 @@ class GameSpaceRepository private constructor(context: Context) {
                         put("label", g.label)
                         put("mode", g.mode.name)
                         put("addedAt", g.addedAtMs)
+                        put("autoDetected", g.autoDetected)
                     }
                 )
             }
@@ -199,6 +296,20 @@ class GameSpaceRepository private constructor(context: Context) {
         }
         val orderJson = JSONArray().apply { data.toolTileOrder.forEach { put(it.name) } }
         val hiddenJson = JSONArray().apply { data.hiddenToolTiles.forEach { put(it.name) } }
+        val dismissedJson = JSONArray().apply { data.dismissedGamePackages.forEach { put(it) } }
+
+        val perGameFiltersJson = JSONObject().apply {
+            data.perGameFilters.forEach { (pkg, cfg) ->
+                put(
+                    pkg,
+                    JSONObject().apply {
+                        put("preset", cfg.preset.name)
+                        put("strength", cfg.strength.toDouble())
+                        put("dim", cfg.dim.toDouble())
+                    }
+                )
+            }
+        }
 
         prefs.edit()
             .putString(KEY_GAMES, gamesJson.toString())
@@ -230,6 +341,12 @@ class GameSpaceRepository private constructor(context: Context) {
             .putBoolean(KEY_CALL_PROMPT_VOICE, data.callPromptVoiceEnabled)
             .putBoolean(KEY_NET_GUARD, data.netGuardEnabled)
             .putBoolean(KEY_SETUP_COMPLETED, data.setupCompleted)
+            .putBoolean(KEY_CONSOLE_MODE, data.consoleModeEnabled)
+            .putString(KEY_DISMISSED_GAMES, dismissedJson.toString())
+            .putString(KEY_FILTER_PRESET, data.screenFilterPreset.name)
+            .putFloat(KEY_FILTER_STRENGTH, data.screenFilterStrength)
+            .putFloat(KEY_FILTER_DIM, data.screenDimLevel)
+            .putString(KEY_PER_GAME_FILTERS, perGameFiltersJson.toString())
             .apply()
     }
 
@@ -247,7 +364,8 @@ class GameSpaceRepository private constructor(context: Context) {
                             packageName = pkg,
                             label = obj.optString("label", pkg),
                             mode = parseEnum(obj.optString("mode"), GamingMode.BALANCED),
-                            addedAtMs = obj.optLong("addedAt", System.currentTimeMillis())
+                            addedAtMs = obj.optLong("addedAt", System.currentTimeMillis()),
+                            autoDetected = obj.optBoolean("autoDetected", false)
                         )
                     )
                 }
@@ -287,6 +405,35 @@ class GameSpaceRepository private constructor(context: Context) {
             }
         }.getOrDefault(emptySet())
 
+        val dismissedGames = runCatching {
+            val raw = prefs.getString(KEY_DISMISSED_GAMES, null) ?: return@runCatching emptySet()
+            val arr = JSONArray(raw)
+            buildSet {
+                for (i in 0 until arr.length()) {
+                    arr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+            }
+        }.getOrDefault(emptySet())
+
+        val perGameFilters = runCatching {
+            val raw = prefs.getString(KEY_PER_GAME_FILTERS, null) ?: return@runCatching emptyMap()
+            val obj = JSONObject(raw)
+            buildMap {
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val pkg = keys.next()
+                    if (pkg.isBlank()) continue
+                    val entry = obj.optJSONObject(pkg) ?: continue
+                    val preset = parseEnum(entry.optString("preset"), ScreenFilterPreset.OFF)
+                    val strength = entry.optDouble("strength", 0.20).toFloat()
+                        .coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_FILTER_STRENGTH)
+                    val dim = entry.optDouble("dim", 0.0).toFloat()
+                        .coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_DIM_LEVEL)
+                    put(pkg, ScreenFilterConfig(preset = preset, strength = strength, dim = dim))
+                }
+            }
+        }.getOrDefault(emptyMap())
+
         return GameSpacePrefs(
             games = games,
             selectedGamePackage = prefs.getString(KEY_SELECTED_GAME, null)
@@ -317,7 +464,15 @@ class GameSpaceRepository private constructor(context: Context) {
             callPromptEnabled = prefs.getBoolean(KEY_CALL_PROMPT, false),
             callPromptVoiceEnabled = prefs.getBoolean(KEY_CALL_PROMPT_VOICE, true),
             netGuardEnabled = prefs.getBoolean(KEY_NET_GUARD, false),
-            setupCompleted = prefs.getBoolean(KEY_SETUP_COMPLETED, false)
+            setupCompleted = prefs.getBoolean(KEY_SETUP_COMPLETED, false),
+            consoleModeEnabled = prefs.getBoolean(KEY_CONSOLE_MODE, true),
+            dismissedGamePackages = dismissedGames,
+            screenFilterPreset = parseEnum(prefs.getString(KEY_FILTER_PRESET, null), ScreenFilterPreset.OFF),
+            screenFilterStrength = prefs.getFloat(KEY_FILTER_STRENGTH, 0.20f)
+                .coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_FILTER_STRENGTH),
+            screenDimLevel = prefs.getFloat(KEY_FILTER_DIM, 0.0f)
+                .coerceIn(0f, com.mika.gamespace.overlay.ScreenFilterMath.MAX_DIM_LEVEL),
+            perGameFilters = perGameFilters
         )
     }
 
@@ -357,6 +512,12 @@ class GameSpaceRepository private constructor(context: Context) {
         private const val KEY_CALL_PROMPT_VOICE = "call_prompt_voice_enabled"
         private const val KEY_NET_GUARD = "net_guard_enabled"
         private const val KEY_SETUP_COMPLETED = "setup_completed"
+        private const val KEY_CONSOLE_MODE = "console_mode_enabled"
+        private const val KEY_DISMISSED_GAMES = "dismissed_games_json"
+        private const val KEY_FILTER_PRESET = "screen_filter_preset"
+        private const val KEY_FILTER_STRENGTH = "screen_filter_strength"
+        private const val KEY_FILTER_DIM = "screen_filter_dim"
+        private const val KEY_PER_GAME_FILTERS = "per_game_filters_json"
 
         @Volatile
         private var instance: GameSpaceRepository? = null

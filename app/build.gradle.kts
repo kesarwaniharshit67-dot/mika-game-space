@@ -37,8 +37,8 @@ android {
         applicationId = "com.mika.gamespace"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26
-        versionName = "3.6.0"
+        versionCode = 32
+        versionName = "3.7.5"
 
         // Most physical Android phones use ARM ABIs; omitting x86/x86_64 cuts ~23 MB of ML Kit native libs.
         ndk {
@@ -72,6 +72,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            vcsInfo {
+                include = false
+            }
             if (hasPersistentSigning) {
                 signingConfig = signingConfigs.getByName("persistent")
             }

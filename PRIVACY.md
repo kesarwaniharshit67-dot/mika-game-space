@@ -18,7 +18,7 @@ The app makes network requests **only** in these user-controlled cases:
 4. **Feedback & Bug Reports (manual only):** Opening a GitHub Issue or tapping Share in the Feedback / Crash screen passes only the previewed non-personal text (optional device specs + optional redacted crash log) to your browser or chosen app. Nothing is ever sent automatically or silently.
 
 ## Sensitive permissions explained
-- **Display over other apps (`SYSTEM_ALERT_WINDOW`):** Shows the in-game side bar, mistouch lock, mini stats pill, and Mika bubble/3D overlay.
+- **Display over other apps (`SYSTEM_ALERT_WINDOW`):** Shows the in-game side bar, mistouch lock, mini stats pill, Mika bubble/3D overlay, and the optional visual screen filter/dimmer tint overlay (a purely visual non-touchable color tint that never reads or captures screen content).
 - **Usage access (`PACKAGE_USAGE_STATS`):** Reads 30-day foreground play time and detects when an added game opens (for auto-open side bar).
 - **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`):** Temporarily silences notifications during gameplay; restores previous DND state when the game closes.
 - **Modify system settings (`WRITE_SETTINGS`):** Controls brightness slider, brightness lock, and Power saving brightness cap.

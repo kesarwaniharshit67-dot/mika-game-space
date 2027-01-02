@@ -13,7 +13,8 @@ data class GameEntry(
     val packageName: String,
     val label: String,
     val mode: GamingMode = GamingMode.BALANCED,
-    val addedAtMs: Long = System.currentTimeMillis()
+    val addedAtMs: Long = System.currentTimeMillis(),
+    val autoDetected: Boolean = false
 )
 
 @Immutable
@@ -53,6 +54,31 @@ data class DeviceStats(
 }
 
 @Immutable
+enum class ScreenFilterPreset(val label: String, val rgbHex: Int) {
+    OFF("Off", 0x000000),
+    WARM("Warm", 0xFF9A3C),
+    COOL("Cool", 0x38BDF8),
+    VIVID("Vivid Tint", 0x22E5B8),
+    NIGHT("Amber Night", 0xFF6D1F),
+    ESPORTS("Crimson", 0xFF3864);
+
+    fun next(): ScreenFilterPreset {
+        val list = entries
+        return list[(ordinal + 1) % list.size]
+    }
+}
+
+@Immutable
+data class ScreenFilterConfig(
+    val preset: ScreenFilterPreset = ScreenFilterPreset.OFF,
+    val strength: Float = 0.20f,
+    val dim: Float = 0.0f
+) {
+    val isActive: Boolean
+        get() = (preset != ScreenFilterPreset.OFF && strength > 0.001f) || dim > 0.001f
+}
+
+@Immutable
 data class GameSpacePrefs(
     val games: List<GameEntry> = emptyList(),
     val selectedGamePackage: String? = null,
@@ -85,7 +111,16 @@ data class GameSpacePrefs(
     // v2.1 / v3.0 Net Guard (local VPN firewall — strictly OFF by default)
     val netGuardEnabled: Boolean = false,
     // v3.1 first-launch Setup screen flag
-    val setupCompleted: Boolean = false
+    val setupCompleted: Boolean = false,
+    // v3.7.0 Console X landscape swipe carousel & auto-detect dismiss list
+    val consoleModeEnabled: Boolean = true,
+    val dismissedGamePackages: Set<String> = emptySet(),
+    // v3.7.3 real non-touchable screen color filter & dimmer overlay (games-only)
+    val screenFilterPreset: ScreenFilterPreset = ScreenFilterPreset.OFF,
+    val screenFilterStrength: Float = 0.20f,
+    val screenDimLevel: Float = 0.0f,
+    // v3.7.5 per-game auto-filter overrides
+    val perGameFilters: Map<String, ScreenFilterConfig> = emptyMap()
 )
 
 @Immutable

@@ -1,7 +1,6 @@
 package com.mika.gamespace.ui.performance
 
-import android.content.Intent
-import android.provider.Settings
+import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,9 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,10 +32,12 @@ import androidx.compose.ui.unit.sp
 import com.mika.gamespace.data.DeviceStats
 import com.mika.gamespace.ui.state.Phase1UiState
 import com.mika.gamespace.ui.state.RefreshRateChoice
+import com.mika.gamespace.ui.theme.LocalThemePalette
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
+import com.mika.gamespace.ui.theme.liquidGlassSurface
+import com.mika.gamespace.ui.theme.liquidPressGlow
 import com.mika.gamespace.ui.theme.tilePressScale
-import com.mika.gamespace.ui.theme.LocalThemePalette
 
 @Composable
 fun DisplayTab(
@@ -48,23 +48,34 @@ fun DisplayTab(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val tp = LocalThemePalette.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    val devInfo = androidx.compose.runtime.remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
+    val maxHz = devInfo.maxDisplayHz
+    val ratesText = if (devInfo.supportedRefreshRates.isNotEmpty()) {
+        devInfo.supportedRefreshRates.joinToString(" / ") { "$it Hz" }
+    } else {
+        maxHz?.let { "$it Hz" } ?: "--"
+    }
+    val brandGuide = androidx.compose.runtime.remember(devInfo) {
+        com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(devInfo.manufacturer, socFamily = devInfo.socFamily)
+    }
+    val hasSecureWrite = com.mika.gamespace.profile.SystemControlHelper.hasWriteSecureSettings(context)
+
+    val infoCard: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(26))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(26))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = mod
+                .liquidGlassSurface(
+                    shape = tp.shape(24),
+                    baseColor = tp.cardSolid,
+                    accent = accent,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -83,18 +94,6 @@ fun DisplayTab(
                     )
                 )
             }
-
-            val devInfo = androidx.compose.runtime.remember(context) { com.mika.gamespace.data.DeviceCapabilities.get(context) }
-            val maxHz = devInfo.maxDisplayHz
-            val ratesText = if (devInfo.supportedRefreshRates.isNotEmpty()) {
-                devInfo.supportedRefreshRates.joinToString(" / ") { "$it Hz" }
-            } else {
-                maxHz?.let { "$it Hz" } ?: "--"
-            }
-            val brandGuide = androidx.compose.runtime.remember(devInfo) {
-                com.mika.gamespace.data.BrandCompatibilityGuide.forDevice(devInfo.manufacturer, socFamily = devInfo.socFamily)
-            }
-            val hasSecureWrite = com.mika.gamespace.profile.SystemControlHelper.hasWriteSecureSettings(context)
             Text(
                 text = if (hasSecureWrite) {
                     "Direct system Hz control active (WRITE_SECURE_SETTINGS granted). Panel modes: $ratesText."
@@ -109,7 +108,18 @@ fun DisplayTab(
                 text = "${brandGuide.skinLabel}: ${brandGuide.refreshRateSteps}",
                 style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
             )
+            Text(
+                text = "Note: Ye device display ka refresh rate (Hz) hai, kisi game ka FPS nahi.",
+                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted)
+            )
+        }
+    }
 
+    val cardsBlock: @Composable (Modifier) -> Unit = { mod ->
+        Column(
+            modifier = mod,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -117,30 +127,31 @@ fun DisplayTab(
                 RefreshRateChoice.entries.forEach { choice ->
                     val selected = state.refreshRateChoice == choice
                     val borderColor by animateColorAsState(
-                        targetValue = if (selected) accent else LocalThemePalette.current.cardBorder,
+                        targetValue = if (selected) accent else tp.cardBorder,
                         animationSpec = MikaMotion.accentCrossfadeSpec(state.reduceEffects),
                         label = "dispBorder"
                     )
-                    val bgColor by animateColorAsState(
-                        targetValue = if (selected) accent.copy(alpha = 0.16f) else Color(0x553E454E),
-                        animationSpec = MikaMotion.accentCrossfadeSpec(state.reduceEffects),
-                        label = "dispBg"
-                    )
-
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .height(106.dp)
                             .tilePressScale(reduceEffects = state.reduceEffects)
+                            .liquidPressGlow(reduceEffects = state.reduceEffects)
                             .shadow(
-                                elevation = if (selected && !state.reduceEffects) 10.dp else 0.dp,
-                                shape = LocalThemePalette.current.shape(18),
+                                elevation = if (selected && !state.reduceEffects) 12.dp else 0.dp,
+                                shape = tp.shape(18),
                                 ambientColor = accent.copy(alpha = 0.45f),
                                 spotColor = accent.copy(alpha = 0.45f)
                             )
-                            .clip(LocalThemePalette.current.shape(18))
-                            .background(bgColor)
-                            .border(if (selected) 2.dp else 1.dp, borderColor, LocalThemePalette.current.shape(18))
+                            .liquidGlassSurface(
+                                shape = tp.shape(18),
+                                baseColor = if (selected) accent.copy(alpha = 0.30f) else tp.cardSolid,
+                                accent = if (selected) accent else tp.secondary,
+                                alpha = if (selected) 0.56f else 0.46f,
+                                borderWidth = if (selected) 1.5.dp else 0.9.dp,
+                                reduceEffects = state.reduceEffects
+                            )
+                            .border(if (selected) 1.5.dp else 0.dp, if (selected) borderColor else Color.Transparent, tp.shape(18))
                             .clickable {
                                 onSelectChoice(choice)
                                 val res = com.mika.gamespace.profile.SystemControlHelper.applyRefreshRateSmart(
@@ -175,9 +186,14 @@ fun DisplayTab(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(LocalThemePalette.current.shape(14))
-                        .background(LocalThemePalette.current.tileSurface)
-                        .border(0.8.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
+                        .liquidPressGlow(reduceEffects = state.reduceEffects)
+                        .liquidGlassSurface(
+                            shape = tp.shape(16),
+                            baseColor = tp.cardSolid,
+                            accent = accent,
+                            alpha = 0.46f,
+                            reduceEffects = state.reduceEffects
+                        )
                         .clickable {
                             com.mika.gamespace.data.CrashReportStore.copyToClipboard(
                                 context,
@@ -186,7 +202,7 @@ fun DisplayTab(
                             )
                             onShowMessage("Optional ADB command copied! (No root needed.)")
                         }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
@@ -199,11 +215,30 @@ fun DisplayTab(
                     )
                 }
             }
+        }
+    }
 
-            Text(
-                text = "Note: Ye device display ka refresh rate (Hz) hai, kisi game ka FPS nahi.",
-                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted)
-            )
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            infoCard(Modifier.weight(0.46f))
+            cardsBlock(Modifier.weight(0.54f))
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            infoCard(Modifier.fillMaxWidth())
+            cardsBlock(Modifier.fillMaxWidth())
         }
     }
 }

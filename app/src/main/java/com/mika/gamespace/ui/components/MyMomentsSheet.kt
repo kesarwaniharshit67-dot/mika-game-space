@@ -60,6 +60,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.mika.gamespace.ui.theme.LocalThemePalette
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 
 @Immutable
 data class MomentItem(
@@ -128,8 +129,10 @@ fun MyMomentsSheetContent(
                 style = MaterialTheme.typography.bodySmall
             )
             else -> {
+                val maxMomentsHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.56f)
+                    .coerceIn(150f, 360f).dp
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().height(360.dp),
+                    modifier = Modifier.fillMaxWidth().height(maxMomentsHeight),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(items, key = { it.uri.toString() }) { item ->
@@ -188,6 +191,7 @@ private fun MomentRow(
     onDelete: () -> Unit
 ) {
     val ctx = LocalContext.current
+    val tp = LocalThemePalette.current
     var thumb by remember(item.uri) { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(item.uri) {
@@ -208,9 +212,12 @@ private fun MomentRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(LocalThemePalette.current.shape(14))
-            .background(LocalThemePalette.current.tileSurface)
-            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(14))
+            .liquidGlassSurface(
+                shape = tp.shape(14),
+                baseColor = tp.cardSolid,
+                accent = accent,
+                alpha = 0.54f
+            )
             .clickable(onClick = onOpen)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,

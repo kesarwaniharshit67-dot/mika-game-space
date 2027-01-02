@@ -211,7 +211,7 @@ public final class EliteUltron {
 
     private static final int MAX_MEMORY_ENTRIES = 80;
     private static final int MAX_MATCH_HISTORY = 30;
-    private static final long OWN_APP_RAM_CEILING_MB = 310L; // Chromium WebView + VRM GLB normally uses ~190-260MB PSS
+    private static final long OWN_APP_RAM_CEILING_MB = 520L; // Android 13/14 64-bit Compose + ML Kit + Chromium WebView + 11MB VRM normally hits 320-450MB PSS
 
     private final UltronEngine coreUltron;
 

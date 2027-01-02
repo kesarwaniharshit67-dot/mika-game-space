@@ -1,5 +1,6 @@
 package com.mika.gamespace.ui.performance
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,9 +38,10 @@ import com.mika.gamespace.data.PermissionHelper
 import com.mika.gamespace.data.PermissionsSnapshot
 import com.mika.gamespace.ui.state.HandleSide
 import com.mika.gamespace.ui.state.Phase1UiState
-import com.mika.gamespace.ui.theme.MikaColors
-import kotlin.math.roundToInt
 import com.mika.gamespace.ui.theme.LocalThemePalette
+import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.liquidGlassSurface
+import kotlin.math.roundToInt
 
 @Composable
 fun ControlsTab(
@@ -68,6 +70,8 @@ fun ControlsTab(
     onRequestUsageAccess: () -> Unit
 ) {
     val context = LocalContext.current
+    val tp = LocalThemePalette.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scrollState = rememberScrollState()
 
     Column(
@@ -75,14 +79,57 @@ fun ControlsTab(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SettingsToggleCard(
+                        title = "Mistouch lock",
+                        subtitle = "In-game touch blocker overlay active during floating side bar (hold 2s to unlock).",
+                        checked = state.mistouchLockEnabled,
+                        accent = accent,
+                        onCheckedChange = onToggleMistouch
+                    )
+                    SettingsToggleCard(
+                        title = "Dimmed touch-protection clock",
+                        subtitle = "Mistouch lock ko deep black screen clock (time, battery, temp, timers) mein badalta hai.",
+                        checked = dimmedClockMode,
+                        accent = accent,
+                        onCheckedChange = onToggleDimmedClock
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SettingsToggleCard(
+                        title = "Movable mini stats pill",
+                        subtitle = "Draggable floating pill (Temp, Battery, Ping — tap for RAM & Hz). Overlay required.",
+                        checked = statsPillEnabled,
+                        accent = accent,
+                        onCheckedChange = onToggleStatsPill
+                    )
+                    SettingsToggleCard(
+                        title = "Launch intro animation",
+                        subtitle = "Game launch par ~500 ms flare + \"MIKA READY\". Power saving / 42°C+ par off.",
+                        checked = launchIntroEnabled,
+                        accent = accent,
+                        onCheckedChange = onToggleLaunchIntro
+                    )
+                }
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
+                .liquidGlassSurface(
+                    shape = tp.shape(22),
+                    baseColor = tp.cardSolid,
+                    accent = accent,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -190,44 +237,50 @@ fun ControlsTab(
             }
         }
 
-        SettingsToggleCard(
-            title = "Mistouch lock",
-            subtitle = "In-game touch blocker overlay active during floating side bar (hold 2s to unlock). Power/volume buttons aur system gestures 100% block nahi hote.",
-            checked = state.mistouchLockEnabled,
-            accent = accent,
-            onCheckedChange = onToggleMistouch
-        )
+        if (!isLandscape) {
+            SettingsToggleCard(
+                title = "Mistouch lock",
+                subtitle = "In-game touch blocker overlay active during floating side bar (hold 2s to unlock). Power/volume buttons aur system gestures 100% block nahi hote.",
+                checked = state.mistouchLockEnabled,
+                accent = accent,
+                onCheckedChange = onToggleMistouch
+            )
 
-        SettingsToggleCard(
-            title = "Dimmed touch-protection clock",
-            subtitle = "Mistouch lock ko deep black screen clock (time, battery, temp, timers) mein badalta hai, burn-in shift ke sath.",
-            checked = dimmedClockMode,
-            accent = accent,
-            onCheckedChange = onToggleDimmedClock
-        )
+            SettingsToggleCard(
+                title = "Dimmed touch-protection clock",
+                subtitle = "Mistouch lock ko deep black screen clock (time, battery, temp, timers) mein badalta hai, burn-in shift ke sath.",
+                checked = dimmedClockMode,
+                accent = accent,
+                onCheckedChange = onToggleDimmedClock
+            )
 
-        SettingsToggleCard(
-            title = "Movable mini stats pill",
-            subtitle = "Draggable floating pill (Temp, Battery, Ping — tap for RAM & Hz). Overlay permission required.",
-            checked = statsPillEnabled,
-            accent = accent,
-            onCheckedChange = onToggleStatsPill
-        )
+            SettingsToggleCard(
+                title = "Movable mini stats pill",
+                subtitle = "Draggable floating pill (Temp, Battery, Ping — tap for RAM & Hz). Overlay permission required.",
+                checked = statsPillEnabled,
+                accent = accent,
+                onCheckedChange = onToggleStatsPill
+            )
 
-        SettingsToggleCard(
-            title = "Launch intro animation",
-            subtitle = "Game launch par ~500 ms horizontal flare + \"MIKA READY\" HUD. Power saving ya 42°C+ par auto off.",
-            checked = launchIntroEnabled,
-            accent = accent,
-            onCheckedChange = onToggleLaunchIntro
-        )
+            SettingsToggleCard(
+                title = "Launch intro animation",
+                subtitle = "Game launch par ~500 ms horizontal flare + \"MIKA READY\" HUD. Power saving ya 42°C+ par auto off.",
+                checked = launchIntroEnabled,
+                accent = accent,
+                onCheckedChange = onToggleLaunchIntro
+            )
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
+                .liquidGlassSurface(
+                    shape = tp.shape(22),
+                    baseColor = tp.cardSolid,
+                    accent = accent,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -315,9 +368,13 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
+                .liquidGlassSurface(
+                    shape = tp.shape(22),
+                    baseColor = tp.cardSolid,
+                    accent = accent,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -388,9 +445,13 @@ fun ControlsTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(22))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, accent.copy(alpha = 0.45f), LocalThemePalette.current.shape(22))
+                .liquidGlassSurface(
+                    shape = tp.shape(22),
+                    baseColor = tp.cardSolid,
+                    accent = accent,
+                    alpha = 0.56f,
+                    reduceEffects = state.reduceEffects
+                )
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -506,9 +567,13 @@ fun ControlsTab(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(LocalThemePalette.current.shape(18))
-                    .background(Color(0x552A2F36))
-                    .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(18))
+                    .liquidGlassSurface(
+                        shape = tp.shape(18),
+                        baseColor = tp.cardSolid,
+                        accent = accent,
+                        alpha = 0.46f,
+                        reduceEffects = state.reduceEffects
+                    )
                     .clickable { PermissionHelper.openBatteryOptimizationSettings(context) }
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -537,23 +602,28 @@ internal fun SettingsToggleCard(
     accent: Color,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val tp = LocalThemePalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(LocalThemePalette.current.shape(22))
-            .background(LocalThemePalette.current.cardSurface)
-            .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(22))
+            .liquidGlassSurface(
+                shape = tp.shape(22),
+                baseColor = tp.cardSolid,
+                accent = if (checked) accent else tp.secondary,
+                alpha = if (checked) 0.56f else 0.46f,
+                reduceEffects = false
+            )
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Bold)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall

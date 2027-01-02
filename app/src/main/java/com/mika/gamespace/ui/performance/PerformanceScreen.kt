@@ -62,6 +62,9 @@ import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.accentColor
 import com.mika.gamespace.ui.theme.backgroundColors
+import com.mika.gamespace.ui.theme.liquidAmbientMesh
+import com.mika.gamespace.ui.theme.liquidGlassPill
+import com.mika.gamespace.ui.theme.liquidPressGlow
 import com.mika.gamespace.ui.theme.tilePressScale
 
 @Composable
@@ -112,6 +115,8 @@ fun PerformanceScreen(
     onShowMessage: (String) -> Unit
 ) {
     val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val accent by animateColorAsState(
         targetValue = state.selectedMode.accentColor(),
         animationSpec = MikaMotion.accentCrossfadeSpec(state.reduceEffects),
@@ -122,21 +127,25 @@ fun PerformanceScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(tp.bgTop, tp.bgMid, tp.bgBottom)))
+            .liquidAmbientMesh(primary = tp.primary, secondary = tp.secondary, enabled = !state.reduceEffects)
             .safeDrawingPadding()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = if (isLandscape) 6.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .tilePressScale(reduceEffects = state.reduceEffects)
-                    .clip(CircleShape)
-                    .background(tp.cardSurface)
-                    .border(1.dp, tp.cardBorder, CircleShape)
+                    .size(if (isLandscape) 38.dp else 44.dp)
+                    .liquidPressGlow(reduceEffects = state.reduceEffects)
+                    .liquidGlassPill(
+                        shape = CircleShape,
+                        accent = accent,
+                        tintFill = tp.cardSolid,
+                        reduceEffects = state.reduceEffects
+                    )
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
@@ -144,14 +153,14 @@ fun PerformanceScreen(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
                     tint = MikaColors.TextPrimary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(if (isLandscape) 20.dp else 22.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "My gaming performance",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 21.sp,
+                    fontSize = if (isLandscape) 18.sp else 21.sp,
                     fontWeight = FontWeight.Bold
                 )
             )

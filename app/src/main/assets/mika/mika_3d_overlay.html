@@ -124,24 +124,33 @@ let renderer = null;
 let maxAnisotropy = 1;
 try {
   renderer = new THREE.WebGLRenderer({
-    antialias: AA_ENABLED,          // MSAA ON in both float3d & studio for smooth silhouettes
+    antialias: AA_ENABLED,          // MSAA ON when supported; off on entry GPUs in float mode
     alpha: true,
     powerPreference: IS_FLOAT ? 'low-power' : 'default',
     depth: true,
     stencil: false,
-    preserveDrawingBuffer: false,
+    // CRITICAL for throttled 15/20 FPS transparent overlays on Mali/Adreno TBDR GPUs:
+    // keeps the rendered Mika frame intact between ticks instead of flashing blank!
+    preserveDrawingBuffer: true,
     premultipliedAlpha: true
   });
   // Crisp supersampled resolution even on compact floating overlay windows
-  // (e.g. 118x196 dp @ 2x DPR = ~236x392 px — tiny GPU cost, razor-sharp edges)
   const rawDpr = window.devicePixelRatio || 1;
-  const targetDpr = Math.min(Math.max(rawDpr, 1.25), MAX_DPR);
+  const targetDpr = Math.min(Math.max(rawDpr, 1.0), MAX_DPR);
   renderer.setPixelRatio(targetDpr);
   renderer.shadowMap.enabled = false; // Zero dynamic shadow pass cost
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping; // Preserves true VRM MToon anime colors
   renderer.setClearColor(0x000000, 0);
-  maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+  maxAnisotropy = IS_FLOAT ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    loadingDot.textContent = 'GPU reset…';
+    loadingDot.classList.remove('hidden');
+    if (hostBridge && hostBridge.on3dError) {
+      hostBridge.on3dError('WebGL context lost');
+    }
+  });
   stage.appendChild(renderer.domElement);
 } catch (err) {
   loadingDot.textContent = '3D unavailable';
@@ -345,7 +354,16 @@ function loadOutfit(indexOrFile) {
         applyCasualLook(currentLookIdx);
       }
 
+      // Draw the first posed frame immediately so Casual… never clears to a blank canvas
+      try {
+        updatePoseAndExpressions(performance.now() / 1000, 1 / 60, performance.now());
+        if (renderer) renderer.render(scene, camera);
+      } catch (_) {}
+
       loadingDot.classList.add('hidden');
+      if (hostBridge && hostBridge.onModelReady) {
+        hostBridge.onModelReady(entry.name);
+      }
       if (hostBridge && hostBridge.onOutfitLoaded) {
         hostBridge.onOutfitLoaded(idx, entry.name);
       }
@@ -684,7 +702,9 @@ function updatePoseAndExpressions(tSec, dtSec, nowMs) {
 let targetFps = INITIAL_FPS;
 let paused = false;
 let disposed = false;
+let bootComplete = false;
 let rafId = 0;
+let timerId = 0;
 let lastRenderMs = 0;
 
 let fpsCounterFrames = 0;
@@ -692,7 +712,7 @@ let fpsCounterWindowStart = performance.now();
 let measuredFps = 0;
 
 function ensureRenderLoop() {
-  if (disposed || paused || targetFps <= 0 || document.hidden || rafId !== 0) return;
+  if (disposed || paused || targetFps <= 0 || document.hidden || rafId !== 0 || timerId !== 0) return;
   fpsCounterFrames = 0;
   fpsCounterWindowStart = performance.now();
   lastRenderMs = 0;
@@ -700,6 +720,10 @@ function ensureRenderLoop() {
 }
 
 function stopRenderLoop() {
+  if (timerId !== 0) {
+    clearTimeout(timerId);
+    timerId = 0;
+  }
   if (rafId !== 0) {
     cancelAnimationFrame(rafId);
     rafId = 0;
@@ -707,32 +731,54 @@ function stopRenderLoop() {
   lastRenderMs = 0;
 }
 
+function scheduleNextFrame(renderCostMs) {
+  if (disposed || paused || targetFps <= 0 || document.hidden) return;
+  if (targetFps < 55) {
+    // Pace low-FPS overlay rendering cleanly via setTimeout -> rAF so every rAF ACTUALLY draws
+    // (avoids skipped rAF frames & wasted 60/90/120Hz wakeups on battery/Mali GPUs)
+    const minFrameMs = 1000 / targetFps;
+    const waitMs = Math.max(4, Math.round(minFrameMs - renderCostMs));
+    timerId = setTimeout(() => {
+      timerId = 0;
+      if (!disposed && !paused && targetFps > 0 && !document.hidden) {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    }, waitMs);
+  } else {
+    rafId = requestAnimationFrame(renderLoop);
+  }
+}
+
 function renderLoop(nowMs) {
   rafId = 0;
   if (disposed || paused || targetFps <= 0 || document.hidden) return;
-  rafId = requestAnimationFrame(renderLoop);
 
-  const minFrameMs = 1000 / targetFps;
-  const elapsed = nowMs - lastRenderMs;
-  if (lastRenderMs > 0 && elapsed < minFrameMs * 0.92) return;
-
-  const dtSec = lastRenderMs > 0 ? (elapsed / 1000) : (1 / targetFps);
+  const startMs = performance.now();
+  const dtSec = lastRenderMs > 0 ? ((nowMs - lastRenderMs) / 1000) : (1 / targetFps);
   lastRenderMs = nowMs;
 
-  updatePoseAndExpressions(nowMs / 1000, dtSec, nowMs);
-  if (renderer) renderer.render(scene, camera);
+  if (vrm) {
+    updatePoseAndExpressions(nowMs / 1000, dtSec, nowMs);
+    if (renderer) renderer.render(scene, camera);
 
-  // Measure REAL achieved FPS every 1000ms and report to Android badge
-  fpsCounterFrames++;
-  const windowElapsed = nowMs - fpsCounterWindowStart;
-  if (windowElapsed >= 1000) {
-    measuredFps = Math.round((fpsCounterFrames * 1000) / windowElapsed);
+    // Measure REAL achieved FPS only once 3D model is rendered
+    fpsCounterFrames++;
+    const windowElapsed = nowMs - fpsCounterWindowStart;
+    if (windowElapsed >= 1000) {
+      measuredFps = Math.round((fpsCounterFrames * 1000) / windowElapsed);
+      fpsCounterFrames = 0;
+      fpsCounterWindowStart = nowMs;
+      if (hostBridge && hostBridge.onMeasuredFps) {
+        try { hostBridge.onMeasuredFps(measuredFps); } catch (_) {}
+      }
+    }
+  } else {
+    // Wait lightly until model finishes loading
     fpsCounterFrames = 0;
     fpsCounterWindowStart = nowMs;
-    if (hostBridge && hostBridge.onMeasuredFps) {
-      try { hostBridge.onMeasuredFps(measuredFps); } catch (_) {}
-    }
   }
+
+  scheduleNextFrame(performance.now() - startMs);
 }
 
 const onVisibilityChange = () => {
@@ -756,6 +802,7 @@ window.__mikaSetFps = (fps) => {
     measuredFps = 0;
     stopRenderLoop();
   } else {
+    stopRenderLoop();
     ensureRenderLoop();
   }
 };
@@ -771,6 +818,11 @@ window.__mikaSetPaused = (flag) => {
 };
 
 window.__mikaSetOutfit = (indexOrFile) => {
+  if (!bootComplete) {
+    const resolved = resolveOutfitEntry(indexOrFile);
+    currentOutfitIdx = resolved.idx;
+    return;
+  }
   loadOutfit(indexOrFile);
 };
 
@@ -861,8 +913,9 @@ async function boot() {
     // Use defaults cleanly if config.json is absent
   }
 
+  bootComplete = true;
   resizeRenderer();
-  loadOutfit(INITIAL_OUTFIT);
+  loadOutfit(currentOutfitIdx);
   ensureRenderLoop();
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,6 +102,10 @@ import com.mika.gamespace.mika.MikaVoiceStyle
 import com.mika.gamespace.stats.DeviceStatsMonitor
 import com.mika.gamespace.ui.state.GamingMode
 import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.liquidAmbientMesh
+import com.mika.gamespace.ui.theme.liquidGlassPill
+import com.mika.gamespace.ui.theme.liquidGlassSurface
+import com.mika.gamespace.ui.theme.liquidPressGlow
 import kotlinx.coroutines.launch
 import java.util.Locale
 import org.json.JSONObject
@@ -377,6 +382,8 @@ fun MikaScreen(
     }
 
     val tp = com.mika.gamespace.ui.theme.LocalThemePalette.current
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -385,22 +392,23 @@ fun MikaScreen(
                     listOf(tp.bgTop, tp.bgMid, tp.bgBottom)
                 )
             )
+            .liquidAmbientMesh(primary = tp.primary, secondary = tp.secondary, enabled = activeMode != GamingMode.POWER_SAVING && !isHot)
             .safeDrawingPadding()
     ) {
         // Top header bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = if (isLandscape) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x882A3038))
+                        .size(if (isLandscape) 36.dp else 40.dp)
+                        .liquidPressGlow()
+                        .liquidGlassPill(shape = CircleShape, accent = tp.secondary, tintFill = tp.cardSolid)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
@@ -411,7 +419,7 @@ fun MikaScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = mikaState.mikaName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = if (isLandscape) 16.sp else 18.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -455,12 +463,7 @@ fun MikaScreen(
             }
         }
 
-        // Center 3D VRM Avatar stage (or honest Power saving / hot / fallback card)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
+        val stageContent: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
             when {
                 webViewError != null -> {
                     Column(
@@ -704,13 +707,17 @@ fun MikaScreen(
             }
         }
 
-        // Bottom controls tray
+        val controlsContent: @Composable (Modifier) -> Unit = { trayMod ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(Color(0xE8131820))
-                .border(1.dp, LocalThemePalette.current.cardBorder, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            modifier = trayMod
+                .liquidGlassSurface(
+                    shape = if (isLandscape) RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)
+                    else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    baseColor = tp.cardSolid,
+                    accent = tp.secondary,
+                    alpha = 0.62f,
+                    reduceEffects = activeMode == GamingMode.POWER_SAVING || isHot
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -932,6 +939,37 @@ fun MikaScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        }
+
+        if (isLandscape) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .fillMaxHeight(),
+                    content = stageContent
+                )
+                controlsContent(
+                    Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                content = stageContent
+            )
+            controlsContent(Modifier.fillMaxWidth())
         }
     }
 

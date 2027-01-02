@@ -65,6 +65,7 @@ import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.accentColor
 import com.mika.gamespace.ui.theme.isCrossWindowBlurSupported
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 import com.mika.gamespace.ui.theme.neonSheenSweep
 import kotlinx.coroutines.launch
 
@@ -94,6 +95,7 @@ fun SidebarOverlayPanelContent(
     onSelectRefreshChoice: (RefreshRateChoice) -> Unit,
     onBrightnessChange: (Float) -> Unit,
     onToggleBrightnessLock: () -> Unit,
+    onScreenDimChange: (Float) -> Unit = {},
     onToggleMore: () -> Unit,
     onMoveTile: (ToolTileId, Int) -> Unit = { _, _ -> },
     onToggleTileHidden: (ToolTileId) -> Unit = {},
@@ -180,18 +182,19 @@ fun SidebarOverlayPanelContent(
                     .widthIn(min = 248.dp, max = 278.dp)
                     .shadow(
                         elevation = if (state.reduceEffects) 0.dp else 18.dp,
-                        shape = panelTp.shape(22),
+                        shape = panelTp.shape(24),
                         ambientColor = accent.copy(alpha = 0.28f),
                         spotColor = accent.copy(alpha = 0.35f)
                     )
-                    .clip(panelTp.shape(22))
-                    .background(panelTp.panelSurface.copy(alpha = panelAlpha))
-                    .neonSheenSweep(progress = openSheen.value, color = accent, alpha = 0.22f)
-                    .border(
-                        width = 1.dp,
-                        color = accent.copy(alpha = 0.48f),
-                        shape = panelTp.shape(22)
+                    .liquidGlassSurface(
+                        shape = panelTp.shape(24),
+                        baseColor = panelTp.panelSurface,
+                        accent = accent,
+                        alpha = panelAlpha.coerceIn(0.62f, 0.94f),
+                        borderWidth = 1.dp,
+                        reduceEffects = state.reduceEffects
                     )
+                    .neonSheenSweep(progress = openSheen.value, color = accent, alpha = 0.20f)
                     .verticalScroll(rememberScrollState())
                     .pointerInput(isLeft) {
                         var drag = 0f
@@ -242,6 +245,7 @@ fun SidebarOverlayPanelContent(
                             customiseMode = customiseMode,
                             onBrightnessChange = onBrightnessChange,
                             onToggleBrightnessLock = onToggleBrightnessLock,
+                            onScreenDimChange = onScreenDimChange,
                             onToggleMore = onToggleMore,
                             onMoveTile = onMoveTile,
                             onToggleTileHidden = onToggleTileHidden,
@@ -318,6 +322,7 @@ fun SidebarPreviewOverlay(
     onSelectRefreshChoice: (RefreshRateChoice) -> Unit,
     onBrightnessChange: (Float) -> Unit,
     onToggleBrightnessLock: () -> Unit,
+    onScreenDimChange: (Float) -> Unit = {},
     onToggleMore: () -> Unit,
     onMoveTile: (ToolTileId, Int) -> Unit,
     onToggleTileHidden: (ToolTileId) -> Unit,
@@ -409,6 +414,7 @@ fun SidebarPreviewOverlay(
                 onSelectRefreshChoice = onSelectRefreshChoice,
                 onBrightnessChange = onBrightnessChange,
                 onToggleBrightnessLock = onToggleBrightnessLock,
+                onScreenDimChange = onScreenDimChange,
                 onToggleMore = onToggleMore,
                 onMoveTile = onMoveTile,
                 onToggleTileHidden = onToggleTileHidden,

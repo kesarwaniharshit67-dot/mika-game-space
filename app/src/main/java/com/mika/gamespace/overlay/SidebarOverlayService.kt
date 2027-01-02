@@ -88,6 +88,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -119,6 +120,7 @@ class SidebarOverlayService : Service() {
     private var callButtonsView: android.widget.LinearLayout? = null
     private var pttRecognizer: android.speech.SpeechRecognizer? = null
     private var mistouchOverlay: MistouchLockOverlay? = null
+    private var screenFilterOverlay: ScreenFilterOverlay? = null
     private var mikaBubbleOverlay: MikaBubbleOverlay? = null
     private var mikaFloating3dOverlay: MikaFloating3dOverlay? = null
     private var miniStatsPillOverlay: MiniStatsPillOverlay? = null
@@ -256,6 +258,7 @@ class SidebarOverlayService : Service() {
         orchestrator.userWantsNetGuard = repo.state.value.netGuardEnabled
         orchestrator.userStudioFps = initialMika.studioFps
         com.mika.gamespace.ultron.MikaRuntime.orchestrator = orchestrator
+        sensorBridge.setAutoOpenEnabled(repo.state.value.autoOpenInGames)
         sensorBridge.setAddedGamePackages(repo.state.value.games.map { it.packageName }.toSet())
         orchestrator.start()
         startEliteSupervisorLoop()
@@ -267,6 +270,7 @@ class SidebarOverlayService : Service() {
             }
             updateMistouchOverlay()
         }
+        screenFilterOverlay = ScreenFilterOverlay(this, windowManager)
         // Retired from active gameplay overlay (kept for zero-deletion policy):
         mikaBubbleOverlay = MikaBubbleOverlay(this, windowManager) {
             MikaMemoryStore.get(this).setBubbleEnabled(false)
@@ -348,6 +352,12 @@ class SidebarOverlayService : Service() {
         }
         serviceScope.launch {
             repo.state
+                .map { it.autoOpenInGames }
+                .distinctUntilChanged()
+                .collect { enabled -> sensorBridge.setAutoOpenEnabled(enabled) }
+        }
+        serviceScope.launch {
+            repo.state
                 .map { Triple(it.handleSide, it.handleSizeFraction, it.handleOpacity) }
                 .distinctUntilChanged()
                 .collect { updateOverlayLayout() }
@@ -366,6 +376,16 @@ class SidebarOverlayService : Service() {
         }
         serviceScope.launch {
             repo.state
+                .map { Triple(it.screenFilterPreset, it.screenFilterStrength, it.screenDimLevel) to it.perGameFilters }
+                .distinctUntilChanged()
+                .collect { updateScreenFilterOverlay() }
+        }
+        serviceScope.launch {
+            repo.activeGamePackage
+                .collect { updateScreenFilterOverlay() }
+        }
+        serviceScope.launch {
+            repo.state
                 .map { it.shortcutPackages }
                 .distinctUntilChanged()
                 .collect { pkgs -> refreshShortcutIcons(pkgs) }
@@ -375,11 +395,13 @@ class SidebarOverlayService : Service() {
                 if (visible && PermissionHelper.hasOverlayPermission(this@SidebarOverlayService)) {
                     ensureOverlayAttached()
                     updateOverlayLayout()
+                    updateScreenFilterOverlay()
                     updateMistouchOverlay()
                     updateStatsPillOverlay()
                 } else {
                     isPanelOpen.value = false
                     mistouchOverlay?.hide()
+                    screenFilterOverlay?.hide()
                     detachOverlay()
                 }
             }
@@ -427,6 +449,7 @@ class SidebarOverlayService : Service() {
                     manualGameLaunchPkg = pkg
                     manualGraceUntilMs = System.currentTimeMillis() + 6_000L
                     sensorBridge.notifyManualGameLaunch(pkg)
+                    orchestrator.requestTickNow()
                     beginGameSession(pkg)
                     if (PermissionHelper.hasOverlayPermission(this)) {
                         isHandleVisible.value = true
@@ -483,6 +506,7 @@ class SidebarOverlayService : Service() {
         com.mika.gamespace.ultron.MikaRuntime.panelOpenRequestListener = null
         com.mika.gamespace.ultron.MikaRuntime.openMainScreenListener = null
         mistouchOverlay?.hide()
+        screenFilterOverlay?.hide()
         mikaBubbleOverlay?.hide()
         mikaFloating3dOverlay?.hide()
         miniStatsPillOverlay?.hide()
@@ -570,14 +594,20 @@ class SidebarOverlayService : Service() {
     private fun startEliteSupervisorLoop() {
         eliteLoopJob?.cancel()
         val batteryMgr = getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager
-        val powerMgr = getSystemService(Context.POWER_SERVICE) as? PowerManager
         val memInfo = android.os.Debug.MemoryInfo()
         var lastPssSampleMs = 0L
         var cachedOwnPssMb = 0L
         eliteLoopJob = serviceScope.launch(Dispatchers.Default) {
             while (isActive) {
-                if (powerMgr?.isInteractive == false) {
-                    delay(8_000L)
+                if (!sensorBridge.screenOnFlow.value) {
+                    // Event-driven sleep: 0 wakeups while screen is off
+                    sensorBridge.screenOnFlow.first { it }
+                    continue
+                }
+                val activePkg = repo.activeGamePackage.value
+                if (activePkg == null) {
+                    // Event-driven sleep: 0 wakeups outside active games
+                    repo.activeGamePackage.first { it != null }
                     continue
                 }
                 val now = android.os.SystemClock.elapsedRealtime()
@@ -589,13 +619,12 @@ class SidebarOverlayService : Service() {
                 val currentMa = if (rawCurrentUa != Int.MIN_VALUE) {
                     kotlin.math.abs(rawCurrentUa) / 1000
                 } else -1
-                // Debug.getMemoryInfo reads /proc/pid/smaps_rollup (15-50ms): sample every 10s instead of 1.5s
-                if (lastPssSampleMs == 0L || (now - lastPssSampleMs) >= 10_000L) {
+                // Debug.getMemoryInfo reads /proc/pid/smaps_rollup (15-50ms): sample every 20s in-game
+                if (lastPssSampleMs == 0L || (now - lastPssSampleMs) >= 20_000L) {
                     lastPssSampleMs = now
                     android.os.Debug.getMemoryInfo(memInfo)
                     cachedOwnPssMb = (memInfo.totalPss / 1024L).coerceAtLeast(0L)
                 }
-                val activePkg = repo.activeGamePackage.value
                 val input = com.mika.gamespace.ultron.EliteUltron.EliteTelemetryInput(
                     now,
                     snap.tempC,
@@ -608,7 +637,7 @@ class SidebarOverlayService : Service() {
                     com.mika.gamespace.ultron.MikaRuntime.measuredFloat3dFps.value,
                     -1,
                     false, // Strict Rule 3: no Shizuku
-                    activePkg != null,
+                    true,
                     activePkg
                 )
                 val directive = brain.elite.supervise(input)
@@ -620,7 +649,7 @@ class SidebarOverlayService : Service() {
                         }
                     }
                 }
-                delay(1_500L)
+                delay(4_000L)
             }
         }
     }
@@ -668,6 +697,7 @@ class SidebarOverlayService : Service() {
         guardJob = null
         statsMonitor.release(STATS_GUARD_CLIENT_ID)
         mistouchOverlay?.hide()
+        screenFilterOverlay?.hide()
         repo.setMistouchLock(false)
         repo.setChampionshipMode(false)
         repo.setActiveGamePackage(null)
@@ -691,6 +721,21 @@ class SidebarOverlayService : Service() {
                 stabilityGuard.recordAndEvaluate(currentStats, mode)
                 delay(GUARD_INTERVAL_MS - 800L)
             }
+        }
+    }
+
+    private fun updateScreenFilterOverlay() {
+        val active = isHandleVisible.value &&
+            PermissionHelper.hasOverlayPermission(this)
+        if (active) {
+            val cfg = repo.effectiveFilterFor(repo.activeGamePackage.value)
+            screenFilterOverlay?.apply(
+                preset = cfg.preset,
+                strength = cfg.strength,
+                dim = cfg.dim
+            )
+        } else {
+            screenFilterOverlay?.hide()
         }
     }
 
@@ -729,44 +774,33 @@ class SidebarOverlayService : Service() {
 
     private fun ensureWatcherRunning() {
         if (watcherJob?.isActive == true) return
-        watcherJob = serviceScope.launch(Dispatchers.IO) {
-            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-            while (isActive) {
-                val prefs = repo.state.value
-                val interactive = pm?.isInteractive ?: true
-                if (!interactive) {
-                    delay(3_000L)
-                    continue
-                }
-                if (UsageStatsHelper.hasUsageStatsPermission(this@SidebarOverlayService)) {
-                    val fg = UsageStatsHelper.getForegroundPackage(this@SidebarOverlayService, 12_000L)
+        watcherJob = serviceScope.launch(Dispatchers.Main.immediate) {
+            sensorBridge.telemetry
+                .map { it.activePackage to it.inAddedGame }
+                .distinctUntilChanged()
+                .collect { (fg, inAddedGame) ->
+                    val prefs = repo.state.value
                     val gamePkgs = prefs.games.map { it.packageName }.toSet()
                     val now = System.currentTimeMillis()
-                    if (fg != null && fg in gamePkgs) {
+                    if (inAddedGame && fg != null && fg in gamePkgs) {
                         manualGameLaunchPkg = null
                         if (!stabilityGuard.isSessionActive() || stabilityGuard.activePackage() != fg) {
-                            launch(Dispatchers.Main) {
-                                beginGameSession(fg)
-                                if (prefs.autoOpenInGames && !isHandleVisible.value) {
-                                    isHandleVisible.value = true
-                                    startForegroundSafely("MIKA BOOST active")
-                                }
+                            beginGameSession(fg)
+                            if (prefs.autoOpenInGames && !isHandleVisible.value) {
+                                isHandleVisible.value = true
+                                startForegroundSafely("MIKA BOOST active")
                             }
                         }
-                    } else if (fg != null && fg != packageName) {
+                    } else if (!inAddedGame && fg != null && fg != packageName) {
                         val inGrace = manualGameLaunchPkg != null && now < manualGraceUntilMs
                         if (!inGrace && (isHandleVisible.value || stabilityGuard.isSessionActive()) && !isPanelOpen.value) {
                             manualGameLaunchPkg = null
-                            launch(Dispatchers.Main) {
-                                stopSessionAndRestore()
-                                isHandleVisible.value = false
-                                startForegroundSafely("Watching for added games")
-                            }
+                            stopSessionAndRestore()
+                            isHandleVisible.value = false
+                            startForegroundSafely("Watching for added games")
                         }
                     }
                 }
-                delay(2_000L)
-            }
         }
     }
 
@@ -931,12 +965,15 @@ class SidebarOverlayService : Service() {
             label = "overlayAccent"
         )
 
+        val activePkgForFilter = activeGame ?: prefs.selectedGamePackage
+        val activeFilter = repo.effectiveFilterFor(activePkgForFilter)
         val activeTiles = buildSet {
             if (isRecording) add(ToolTileId.SCREEN_RECORDING)
             if (prefs.mistouchLockEnabled) add(ToolTileId.MISTOUCH_LOCK)
             if (prefs.blockNotificationsEnabled) add(ToolTileId.DND)
             if (prefs.championshipModeActive) add(ToolTileId.CHAMPIONSHIP_MODE)
             if (prefs.statsPillEnabled) add(ToolTileId.STATS_PILL)
+            if (activeFilter.preset != com.mika.gamespace.data.ScreenFilterPreset.OFF) add(ToolTileId.SCREEN_FILTER)
         }
 
         val mappedState = Phase1UiState(
@@ -955,6 +992,8 @@ class SidebarOverlayService : Service() {
             toolsExpanded = toolsExpanded,
             brightnessPreview = brightnessFrac,
             brightnessLocked = prefs.brightnessLockEnabled,
+            screenFilterLabel = activeFilter.preset.label,
+            screenDimLevel = activeFilter.dim,
             activeToolTiles = activeTiles,
             championshipModeActive = prefs.championshipModeActive,
             batteryPercent = stats.batteryPercent,
@@ -1082,6 +1121,11 @@ class SidebarOverlayService : Service() {
                         }
                     }
                 },
+                onScreenDimChange = { newDim ->
+                    val pkg = activeGame ?: prefs.selectedGamePackage
+                    val cur = repo.effectiveFilterFor(pkg)
+                    repo.setGameFilter(pkg, cur.preset, cur.strength, newDim)
+                },
                 onToggleMore = { toolsExpanded = !toolsExpanded },
                 onMoveTile = { tile, dir -> repo.moveToolTile(tile, dir) },
                 onToggleTileHidden = { tile -> repo.toggleToolTileHidden(tile) },
@@ -1136,6 +1180,15 @@ class SidebarOverlayService : Service() {
                                 isPanelOpen.value = false
                             }
                             updateMistouchOverlay()
+                        }
+                        ToolTileId.SCREEN_FILTER -> {
+                            val pkg = activeGame ?: prefs.selectedGamePackage
+                            val nextCfg = repo.cycleScreenFilter(pkg)
+                            hintMessage = if (nextCfg.preset == com.mika.gamespace.data.ScreenFilterPreset.OFF) {
+                                "Screen filter OFF"
+                            } else {
+                                "Filter: ${nextCfg.preset.label} (${(nextCfg.strength * 100f).toInt()}%)"
+                            }
                         }
                         ToolTileId.DND -> {
                             val next = !prefs.blockNotificationsEnabled

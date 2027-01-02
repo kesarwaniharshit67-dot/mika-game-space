@@ -241,7 +241,8 @@ fun SidebarPerformanceTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x66272D35))
+                .background(Color(0x55272D35))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.22f), RoundedCornerShape(12.dp))
                 .padding(3.dp)
         ) {
             val slotCount = GamingMode.entries.size
@@ -317,11 +318,11 @@ fun SidebarPerformanceTab(
                             .weight(1f)
                             .tilePressScale(reduceEffects = state.reduceEffects)
                             .clip(com.mika.gamespace.ui.theme.LocalThemePalette.current.shape(10))
-                            .background(if (selected) accent.copy(alpha = 0.14f) else com.mika.gamespace.ui.theme.LocalThemePalette.current.tileSurface)
+                            .background(if (selected) accent.copy(alpha = 0.18f) else com.mika.gamespace.ui.theme.LocalThemePalette.current.tileSurface)
                             .border(
-                                1.dp,
-                                if (selected) accent else com.mika.gamespace.ui.theme.LocalThemePalette.current.cardBorder,
-                                com.mika.gamespace.ui.theme.LocalThemePalette.current.shape(10)
+                                width = if (selected) 1.dp else 0.8.dp,
+                                color = if (selected) accent else Color.White.copy(alpha = if (state.reduceEffects) 0.14f else 0.24f),
+                                shape = com.mika.gamespace.ui.theme.LocalThemePalette.current.shape(10)
                             )
                             .clickable {
                                 onSelectRefreshChoice(choice)

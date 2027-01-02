@@ -2,7 +2,6 @@ package com.mika.gamespace.data
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -30,6 +29,7 @@ object AppLibraryLoader {
         } else {
             iconCache.trimToSize(MAX_CACHED_ICONS / 2)
         }
+        GameAutoDetector.trimCache(evictAll)
     }
 
     suspend fun loadLauncherApps(context: Context): List<InstalledAppInfo> =
@@ -54,7 +54,7 @@ object AppLibraryLoader {
                     if (pkg == selfPkg) return@mapNotNull null
                     val appInfo = info.activityInfo.applicationInfo
                     val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(pkg)
-                    val isGame = isLikelyGame(appInfo)
+                    val isGame = GameAutoDetector.isLikelyGame(pkg, appInfo, selfPkg)
                     InstalledAppInfo(
                         packageName = pkg,
                         label = label,
@@ -94,11 +94,6 @@ object AppLibraryLoader {
             context.startActivity(intent)
             true
         }.getOrDefault(false)
-    }
-
-    private fun isLikelyGame(appInfo: ApplicationInfo?): Boolean {
-        if (appInfo == null) return false
-        return appInfo.category == ApplicationInfo.CATEGORY_GAME
     }
 
     private fun drawableToScaledBitmap(drawable: Drawable, sizePx: Int): Bitmap {

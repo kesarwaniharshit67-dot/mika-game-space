@@ -54,6 +54,7 @@ import com.mika.gamespace.ui.theme.accentColor
 import com.mika.gamespace.ui.theme.batteryStatusColor
 import com.mika.gamespace.ui.theme.ramStatusColor
 import com.mika.gamespace.ui.theme.tempStatusColor
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 import com.mika.gamespace.ui.theme.tilePressScale
 import java.util.Locale
 import com.mika.gamespace.ui.theme.LocalThemePalette
@@ -66,62 +67,114 @@ fun PerformanceTab(
     warnTempC: Int = 42,
     onSelectMode: (GamingMode) -> Unit
 ) {
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val scrollState = rememberScrollState()
+    val headroomStr = stats.thermalHeadroom?.let {
+        String.format(Locale.US, "%.2f", it)
+    } ?: "--"
+    val thermalColor = when {
+        (stats.thermalStatus ?: 0) >= 3 -> MikaColors.ArcHeatHigh
+        (stats.thermalStatus ?: 0) >= 1 -> MikaColors.StatusWarnAmber
+        else -> MikaColors.StatusGoodGreen
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 20.dp, vertical = if (isLandscape) 6.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(26))
-                .background(LocalThemePalette.current.cardSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(26))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            LiveTriangleAndArcsGauge(
-                stats = stats,
-                accent = accent,
-                warnTempC = warnTempC,
-                reduceEffects = state.reduceEffects
-            )
-
-            // Thermal live readout (charging status shown once beside battery arc)
-            val headroomStr = stats.thermalHeadroom?.let {
-                String.format(Locale.US, "%.2f", it)
-            } ?: "--"
-            val thermalColor = when {
-                (stats.thermalStatus ?: 0) >= 3 -> MikaColors.ArcHeatHigh
-                (stats.thermalStatus ?: 0) >= 1 -> MikaColors.StatusWarnAmber
-                else -> MikaColors.StatusGoodGreen
+        if (isLandscape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlassSurface(
+                        shape = LocalThemePalette.current.shape(24),
+                        baseColor = LocalThemePalette.current.cardSolid,
+                        accent = accent,
+                        reduceEffects = state.reduceEffects
+                    )
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(0.95f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LiveTriangleAndArcsGauge(
+                        stats = stats,
+                        accent = accent,
+                        warnTempC = warnTempC,
+                        reduceEffects = state.reduceEffects
+                    )
+                    Text(
+                        text = "Thermal: ${stats.thermalStatusLabel}  •  Headroom: $headroomStr",
+                        style = MaterialTheme.typography.labelSmall.copy(color = thermalColor)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1.05f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GamingMode.entries.forEach { mode ->
+                        ModeProfileCard(
+                            mode = mode,
+                            selected = state.selectedMode == mode,
+                            reduceEffects = state.reduceEffects,
+                            onClick = { onSelectMode(mode) }
+                        )
+                    }
+                    Text(
+                        text = "Previous settings automatically restore when the game closes, after a crash, or on restart.",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted),
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
             }
-            Text(
-                text = "Thermal: ${stats.thermalStatusLabel}  •  Headroom: $headroomStr",
-                style = MaterialTheme.typography.labelSmall.copy(color = thermalColor),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            GamingMode.entries.forEach { mode ->
-                ModeProfileCard(
-                    mode = mode,
-                    selected = state.selectedMode == mode,
-                    reduceEffects = state.reduceEffects,
-                    onClick = { onSelectMode(mode) }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlassSurface(
+                        shape = LocalThemePalette.current.shape(26),
+                        baseColor = LocalThemePalette.current.cardSolid,
+                        accent = accent,
+                        reduceEffects = state.reduceEffects
+                    )
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                LiveTriangleAndArcsGauge(
+                    stats = stats,
+                    accent = accent,
+                    warnTempC = warnTempC,
+                    reduceEffects = state.reduceEffects
+                )
+                Text(
+                    text = "Thermal: ${stats.thermalStatusLabel}  •  Headroom: $headroomStr",
+                    style = MaterialTheme.typography.labelSmall.copy(color = thermalColor),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+                GamingMode.entries.forEach { mode ->
+                    ModeProfileCard(
+                        mode = mode,
+                        selected = state.selectedMode == mode,
+                        reduceEffects = state.reduceEffects,
+                        onClick = { onSelectMode(mode) }
+                    )
+                }
+                Text(
+                    text = "Previous settings automatically restore when the game closes, after a crash, or on restart.",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted),
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
-
-            Text(
-                text = "Previous settings automatically restore when the game closes, after a crash, or on restart.",
-                style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextMuted),
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 

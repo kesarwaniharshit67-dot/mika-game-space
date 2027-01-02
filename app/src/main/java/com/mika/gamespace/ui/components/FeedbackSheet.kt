@@ -56,6 +56,7 @@ import com.mika.gamespace.data.CrashReportStore
 import com.mika.gamespace.data.LocalAppStrings
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.LocalThemePalette
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 
 @Composable
 fun FeedbackSheetContent(
@@ -66,6 +67,7 @@ fun FeedbackSheetContent(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val tp = LocalThemePalette.current
     val s = LocalAppStrings.current
     val categories = remember(s) {
         listOf(
@@ -154,8 +156,8 @@ fun FeedbackSheetContent(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) accent.copy(alpha = 0.2f) else LocalThemePalette.current.tileSurface)
-                        .border(1.dp, if (selected) accent else LocalThemePalette.current.cardBorder, RoundedCornerShape(10.dp))
+                        .background(if (selected) accent.copy(alpha = 0.2f) else tp.tileSurface)
+                        .border(1.dp, if (selected) accent else tp.cardBorder, RoundedCornerShape(10.dp))
                         .clickable { selectedCatIdx = idx }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
@@ -176,7 +178,7 @@ fun FeedbackSheetContent(
             maxLines = 5,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent,
-                unfocusedBorderColor = LocalThemePalette.current.cardBorder,
+                unfocusedBorderColor = tp.cardBorder,
                 focusedTextColor = MikaColors.TextPrimary,
                 unfocusedTextColor = MikaColors.TextPrimary
             ),
@@ -222,9 +224,12 @@ fun FeedbackSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp, max = 140.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF14181E))
-                .border(1.dp, LocalThemePalette.current.cardBorder, RoundedCornerShape(12.dp))
+                .liquidGlassSurface(
+                    shape = tp.shape(12),
+                    baseColor = Color(0xFF14181E),
+                    accent = accent,
+                    alpha = 0.62f
+                )
                 .verticalScroll(rememberScrollState())
                 .padding(10.dp)
         ) {

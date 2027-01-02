@@ -92,6 +92,7 @@ import com.mika.gamespace.data.GameEntry
 import com.mika.gamespace.data.LocalAppLanguage
 import com.mika.gamespace.data.LocalAppStrings
 import com.mika.gamespace.data.PermissionsSnapshot
+import com.mika.gamespace.data.SessionLog
 import com.mika.gamespace.ui.components.LazyAppIcon
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.state.GamingMode
@@ -102,9 +103,15 @@ import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.accentColor
 import com.mika.gamespace.ui.theme.backgroundColors
 import com.mika.gamespace.ui.theme.brandAccent
+import com.mika.gamespace.ui.theme.liquidAmbientMesh
+import com.mika.gamespace.ui.theme.liquidGlassPill
+import com.mika.gamespace.ui.theme.liquidGlassPrimaryCta
+import com.mika.gamespace.ui.theme.liquidGlassSurface
+import com.mika.gamespace.ui.theme.liquidPressGlow
 import com.mika.gamespace.ui.theme.neonSheenSweep
 import com.mika.gamespace.ui.theme.palette
 import com.mika.gamespace.ui.theme.tilePressScale
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,9 +122,15 @@ fun HomeScreen(
     playTimeMinutes: Map<String, Int>?,
     permissions: PermissionsSnapshot,
     overlayRunning: Boolean,
+    consoleModeEnabled: Boolean = true,
+    scanningGames: Boolean = false,
+    lastSession: SessionLog? = null,
     onSelectGame: (String) -> Unit,
     onOpenAllGames: () -> Unit,
     onOpenAddGame: () -> Unit,
+    onRescanGames: () -> Unit = {},
+    onOpenGuide: (GameEntry) -> Unit = {},
+    onToggleConsoleMode: (Boolean) -> Unit = {},
     onLaunchGame: (GameEntry?) -> Unit,
     onRemoveGame: (GameEntry) -> Unit,
     onOpenPerformance: () -> Unit,
@@ -159,51 +172,84 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(tp.bgTop, tp.bgMid, tp.bgBottom)))
+            .liquidAmbientMesh(primary = tp.primary, secondary = tp.secondary, enabled = !state.reduceEffects)
     ) {
-        NeonGlassCubesArt(
-            animate = shouldAnimateArt,
-            accentGlow = tp.primary,
-            secondaryGlow = tp.secondary,
-            selectionPulseKey = selectedGame?.packageName,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = if (isLandscape) 0.dp else 100.dp, bottom = if (isLandscape) 24.dp else 72.dp)
-        )
-
-        if (isLandscape) {
-            HomeLandscapeLayout(
+        if (consoleModeEnabled) {
+            ConsoleHomeView(
                 state = state,
                 games = games,
                 selectedGame = selectedGame,
-                playedMinutes = playedMinutes,
-                overlayRunning = overlayRunning,
-                animateSheen = shouldAnimateArt,
-                onSelectGame = onSelectGame,
-                onOpenAllGames = onOpenAllGames,
-                onOpenAddGame = onOpenAddGame,
-                onMenuClick = { showMenuSheet = true },
-                onMoreClick = { showMoreSheet = true },
-                onOpenPerformance = onOpenPerformance,
-                onLaunchClick = { onLaunchGame(selectedGame) }
-            )
-        } else {
-            HomePortraitLayout(
-                state = state,
-                games = games,
-                selectedGame = selectedGame,
-                playedMinutes = playedMinutes,
+                playTimeMinutes = playTimeMinutes,
                 hasUsageAccess = permissions.hasUsageStats,
                 overlayRunning = overlayRunning,
-                animateSheen = shouldAnimateArt,
+                scanningGames = scanningGames,
+                lastSession = lastSession,
                 onSelectGame = onSelectGame,
-                onOpenAllGames = onOpenAllGames,
+                onLaunchGame = onLaunchGame,
+                onRescanGames = onRescanGames,
                 onOpenAddGame = onOpenAddGame,
-                onRequestUsageAccess = onRequestUsageAccess,
-                onMenuClick = { showMenuSheet = true },
-                onMoreClick = { showMoreSheet = true },
+                onOpenMenu = { showMenuSheet = true },
+                onOpenMore = { showMoreSheet = true },
+                onOpenGuide = onOpenGuide,
                 onOpenPerformance = onOpenPerformance,
-                onLaunchClick = { onLaunchGame(selectedGame) }
+                onOpenSessionLogs = onOpenSessionLogs,
+                onOpenMika = onOpenMika,
+                onRequestUsageAccess = onRequestUsageAccess,
+                onSwitchToClassic = { onToggleConsoleMode(false) }
             )
+        } else {
+            if (isLandscape) {
+                HomeLandscapeLayout(
+                    state = state,
+                    games = games,
+                    selectedGame = selectedGame,
+                    playedMinutes = playedMinutes,
+                    overlayRunning = overlayRunning,
+                    animateArt = shouldAnimateArt,
+                    lastSession = lastSession,
+                    onSelectGame = onSelectGame,
+                    onOpenAllGames = onOpenAllGames,
+                    onOpenAddGame = onOpenAddGame,
+                    onMenuClick = { showMenuSheet = true },
+                    onMoreClick = { showMoreSheet = true },
+                    onOpenPerformance = onOpenPerformance,
+                    onOpenSessionLogs = onOpenSessionLogs,
+                    onOpenGuide = {
+                        val target = selectedGame
+                        if (target != null) onOpenGuide(target) else onOpenAddGame()
+                    },
+                    onOpenMika = onOpenMika,
+                    onSwitchToConsole = { onToggleConsoleMode(true) },
+                    onLaunchClick = { onLaunchGame(selectedGame) }
+                )
+            } else {
+                NeonGlassCubesArt(
+                    animate = shouldAnimateArt,
+                    accentGlow = tp.primary,
+                    secondaryGlow = tp.secondary,
+                    selectionPulseKey = selectedGame?.packageName,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 100.dp, bottom = 72.dp)
+                )
+                HomePortraitLayout(
+                    state = state,
+                    games = games,
+                    selectedGame = selectedGame,
+                    playedMinutes = playedMinutes,
+                    hasUsageAccess = permissions.hasUsageStats,
+                    overlayRunning = overlayRunning,
+                    animateSheen = shouldAnimateArt,
+                    onSelectGame = onSelectGame,
+                    onOpenAllGames = onOpenAllGames,
+                    onOpenAddGame = onOpenAddGame,
+                    onRequestUsageAccess = onRequestUsageAccess,
+                    onMenuClick = { showMenuSheet = true },
+                    onMoreClick = { showMoreSheet = true },
+                    onOpenPerformance = onOpenPerformance,
+                    onLaunchClick = { onLaunchGame(selectedGame) }
+                )
+            }
         }
 
         if (showMenuSheet) {
@@ -218,6 +264,11 @@ fun HomeScreen(
                     overlayRunning = overlayRunning,
                     hasOverlayPerm = permissions.hasOverlay,
                     hasUsagePerm = permissions.hasUsageStats,
+                    consoleModeEnabled = consoleModeEnabled,
+                    onToggleConsoleMode = {
+                        showMenuSheet = false
+                        onToggleConsoleMode(!consoleModeEnabled)
+                    },
                     onOpenPerformance = {
                         showMenuSheet = false
                         onOpenPerformance()
@@ -449,90 +500,371 @@ private fun HomeLandscapeLayout(
     selectedGame: GameEntry?,
     playedMinutes: Int?,
     overlayRunning: Boolean,
-    animateSheen: Boolean,
+    animateArt: Boolean,
+    lastSession: SessionLog? = null,
     onSelectGame: (String) -> Unit,
     onOpenAllGames: () -> Unit,
     onOpenAddGame: () -> Unit,
     onMenuClick: () -> Unit,
     onMoreClick: () -> Unit,
     onOpenPerformance: () -> Unit,
+    onOpenSessionLogs: () -> Unit = {},
+    onOpenGuide: () -> Unit,
+    onOpenMika: () -> Unit,
+    onSwitchToConsole: () -> Unit,
     onLaunchClick: () -> Unit
 ) {
-    Row(
+    val tp = LocalThemePalette.current
+    val modeAccent = (selectedGame?.mode ?: state.selectedMode).accentColor()
+    val pillShape = if (tp.chamfered) tp.shape(10) else RoundedCornerShape(999.dp)
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
+        // Floating Liquid Glass Top HUD Bar
+        Row(
             modifier = Modifier
-                .weight(0.58f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMenuClick, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = MikaColors.TextPrimary)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (overlayRunning) "Overlay active" else "v${BuildConfig.VERSION_NAME} • Live",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (overlayRunning) LocalThemePalette.current.primary else MikaColors.TextSecondary
+                .fillMaxWidth()
+                .liquidGlassSurface(
+                    shape = if (tp.chamfered) tp.shape(14) else RoundedCornerShape(999.dp),
+                    baseColor = tp.cardSolid,
+                    accent = tp.secondary,
+                    alpha = 0.44f,
+                    reduceEffects = state.reduceEffects
                 )
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .liquidPressGlow(reduceEffects = state.reduceEffects)
+                        .liquidGlassPill(
+                            shape = CircleShape,
+                            accent = tp.primary,
+                            tintFill = tp.cardSolid,
+                            reduceEffects = state.reduceEffects
+                        )
+                        .clickable(onClick = onMenuClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Menu,
+                        contentDescription = "Menu",
+                        tint = MikaColors.TextPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .liquidGlassPill(
+                            shape = pillShape,
+                            accent = if (overlayRunning) MikaColors.StatusGoodGreen else tp.primary,
+                            tintFill = tp.cardSolid,
+                            highlighted = overlayRunning,
+                            reduceEffects = state.reduceEffects
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (overlayRunning) MikaColors.StatusGoodGreen else tp.primary)
+                    )
+                    Text(
+                        text = if (overlayRunning) "Boost live" else "v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MikaColors.TextPrimary
+                        ),
+                        maxLines = 1
+                    )
+                }
             }
 
-            Column {
-                GameIconRow(
-                    games = games,
-                    selectedPackage = selectedGame?.packageName,
-                    reduceEffects = state.reduceEffects,
-                    onAllGamesClick = onOpenAllGames,
-                    onGameClick = onSelectGame,
-                    onAddClick = onOpenAddGame
+            // Center live honest telemetry pills
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassTelemetryPill("BAT", state.batteryPercent?.let { "$it%" } ?: "--", MikaColors.StatusGoodGreen, state.reduceEffects)
+                val tempVal = state.temperatureCelsius
+                GlassTelemetryPill(
+                    "TEMP",
+                    tempVal?.let { "${it}°C" } ?: "--",
+                    when {
+                        tempVal == null -> MikaColors.TextSecondary
+                        tempVal >= 42 -> MikaColors.ArcHeatHigh
+                        tempVal >= 38 -> MikaColors.StatusWarnAmber
+                        else -> MikaColors.StatusGoodGreen
+                    },
+                    state.reduceEffects
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                GlassTelemetryPill(
+                    "RAM",
+                    state.freeRamMb?.let { String.format(Locale.US, "%.1fG", it / 1024f) } ?: "--",
+                    MikaColors.TextPrimary,
+                    state.reduceEffects
+                )
+                GlassTelemetryPill("HZ", state.screenHz?.let { "$it" } ?: "--", tp.secondary, state.reduceEffects)
+            }
+
+            // Right quick pills: Mika + Console X
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
+                    modifier = Modifier
+                        .liquidPressGlow(reduceEffects = state.reduceEffects)
+                        .liquidGlassPill(
+                            shape = pillShape,
+                            accent = tp.secondary,
+                            tintFill = tp.cardSolid,
+                            reduceEffects = state.reduceEffects
+                        )
+                        .clickable(onClick = onOpenMika)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    AnimatedContent(
-                        targetState = (selectedGame?.label ?: "No game added") to playedMinutes,
-                        transitionSpec = {
-                            val dur = if (state.reduceEffects) 80 else 200
-                            (slideInVertically(tween(dur)) { it / 3 } + fadeIn(tween(dur))) togetherWith
-                                fadeOut(tween(dur / 2))
-                        },
-                        modifier = Modifier.weight(1f),
-                        label = "homeLandscapeTitleSwitch"
-                    ) { (title, minutes) ->
-                        Column {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "Mika", tint = tp.secondary, modifier = Modifier.size(14.dp))
+                    Text("Mika", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, color = MikaColors.TextPrimary))
+                }
+                Row(
+                    modifier = Modifier
+                        .liquidPressGlow(reduceEffects = state.reduceEffects)
+                        .liquidGlassPill(
+                            shape = pillShape,
+                            accent = tp.primary,
+                            tintFill = tp.cardSolid,
+                            reduceEffects = state.reduceEffects
+                        )
+                        .clickable(onClick = onSwitchToConsole)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Rounded.SportsEsports, contentDescription = "Console X", tint = tp.primary, modifier = Modifier.size(14.dp))
+                    Text("Console", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, color = MikaColors.TextPrimary))
+                }
+            }
+        }
+
+        // Main Split Stage: Left Liquid Glass Command Deck | Right Dedicated Cubes Showcase
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+            ) {
+                // Hero Liquid Glass Game Card (docked title + playtime + three-dot menu + icon dock)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            shape = tp.shape(24),
+                            baseColor = tp.cardSolid,
+                            accent = modeAccent,
+                            alpha = 0.56f,
+                            reduceEffects = state.reduceEffects
+                        )
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AnimatedContent(
+                            targetState = (selectedGame?.label ?: "No game added") to playedMinutes,
+                            transitionSpec = {
+                                val dur = if (state.reduceEffects) 80 else 200
+                                (slideInVertically(tween(dur)) { it / 3 } + fadeIn(tween(dur))) togetherWith
+                                    fadeOut(tween(dur / 2))
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = "homeLandscapeTitleSwitch"
+                        ) { (title, minutes) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(pillShape)
+                                            .background(modeAccent.copy(alpha = 0.20f))
+                                            .border(0.8.dp, modeAccent.copy(alpha = 0.65f), pillShape)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = (selectedGame?.mode ?: state.selectedMode).title,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = modeAccent,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            )
+                                        )
+                                    }
+                                    Text(
+                                        text = "Played ${minutes ?: "--"} min (30d)",
+                                        style = MaterialTheme.typography.labelSmall.copy(color = MikaColors.TextSecondary)
+                                    )
+                                }
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        RoundMoreButton(reduceEffects = state.reduceEffects, onClick = onMoreClick)
+                    }
+
+                    // Recessed Liquid Glass Icon Dock
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(tp.shape(18))
+                            .background(Color(0x3D090D14))
+                            .border(0.75.dp, Color(0x1EFFFFFF), tp.shape(18))
+                            .padding(horizontal = 10.dp, vertical = 10.dp)
+                    ) {
+                        GameIconRow(
+                            games = games,
+                            selectedPackage = selectedGame?.packageName,
+                            reduceEffects = state.reduceEffects,
+                            onAllGamesClick = onOpenAllGames,
+                            onGameClick = onSelectGame,
+                            onAddClick = onOpenAddGame
+                        )
+                    }
+
+                    // Honest Last Match Quick Badge (hidden when no session log exists)
+                    if (lastSession != null) {
+                        val peakStr = lastSession.peakTempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "--"
+                        val batStr = lastSession.batteryDeltaPercent?.let { "${if (it > 0) "+" else ""}$it%" } ?: "--"
+                        val ramStr = lastSession.minFreeRamMb?.let { "${it}MB" } ?: "--"
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .liquidPressGlow(reduceEffects = state.reduceEffects)
+                                .liquidGlassPill(
+                                    shape = pillShape,
+                                    accent = tp.secondary,
+                                    tintFill = tp.cardSolid,
+                                    reduceEffects = state.reduceEffects
+                                )
+                                .clickable(onClick = onOpenSessionLogs)
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
-                                text = title,
-                                style = MaterialTheme.typography.headlineMedium,
+                                text = "Last match: ${lastSession.gameLabel}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = MikaColors.TextPrimary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp
+                                ),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "Played ${minutes ?: "--"} min in last 30 days",
-                                style = MaterialTheme.typography.bodySmall.copy(color = MikaColors.TextPrimary)
+                                text = "Peak $peakStr • Bat $batStr • Min $ramStr",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = tp.secondary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp
+                                ),
+                                maxLines = 1
                             )
                         }
                     }
-                    RoundMoreButton(reduceEffects = state.reduceEffects, onClick = onMoreClick)
                 }
+
+                // Bottom Liquid Glass Action Dock
+                BottomActionBar(
+                    launchLabel = if (selectedGame != null) "Launch" else "Add game",
+                    reduceEffects = state.reduceEffects,
+                    animateSheen = animateArt,
+                    showGuideButton = true,
+                    onOpenPerformance = onOpenPerformance,
+                    onOpenGuide = onOpenGuide,
+                    onLaunchClick = onLaunchClick
+                )
             }
 
-            BottomActionBar(
-                launchLabel = if (selectedGame != null) "Launch" else "Add game",
-                reduceEffects = state.reduceEffects,
-                animateSheen = animateSheen,
-                onOpenPerformance = onOpenPerformance,
-                onLaunchClick = onLaunchClick
-            )
+            // Right 44%: Dedicated Neon Glass Cubes Showcase (zero overlapping buttons!)
+            Box(
+                modifier = Modifier
+                    .weight(0.44f)
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                NeonGlassCubesArt(
+                    animate = animateArt,
+                    accentGlow = tp.primary,
+                    secondaryGlow = tp.secondary,
+                    selectionPulseKey = selectedGame?.packageName,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
-        Spacer(modifier = Modifier.weight(0.42f))
+    }
+}
+
+@Composable
+private fun GlassTelemetryPill(
+    label: String,
+    value: String,
+    valueColor: Color,
+    reduceEffects: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .liquidGlassPill(
+                shape = RoundedCornerShape(999.dp),
+                accent = valueColor.copy(alpha = 0.65f),
+                tintFill = Color(0xFF0E1522),
+                reduceEffects = reduceEffects
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = MikaColors.TextSecondary)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = valueColor)
+        )
     }
 }
 
@@ -550,15 +882,20 @@ private fun GameIconRow(
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // All-games green controller tile
+        val rowTp = LocalThemePalette.current
+        // All-games glass controller tile
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .tilePressScale(reduceEffects = reduceEffects)
-                .clip(LocalThemePalette.current.shape(13))
-                .background(Brush.linearGradient(listOf(Color(0xFF39D353), Color(0xFF1DB93C))))
+                .liquidPressGlow(reduceEffects = reduceEffects)
+                .liquidGlassPrimaryCta(
+                    shape = rowTp.shape(14),
+                    primary = Color(0xFF2EDB57),
+                    secondary = Color(0xFF14B866),
+                    reduceEffects = reduceEffects
+                )
                 .clickable(onClick = onAllGamesClick),
             contentAlignment = Alignment.Center
         ) {
@@ -566,29 +903,22 @@ private fun GameIconRow(
                 imageVector = Icons.Rounded.SportsEsports,
                 contentDescription = "All games",
                 tint = Color.White,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
 
-        val rowTp = LocalThemePalette.current
         if (games.isEmpty()) {
-            // Clean empty slot placeholder when user hasn't added any game yet
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .graphicsLayer {
-                        scaleX = 1.06f
-                        scaleY = 1.06f
-                    }
-                    .shadow(
-                        elevation = if (reduceEffects) 0.dp else 14.dp,
+                    .size(52.dp)
+                    .liquidPressGlow(reduceEffects = reduceEffects)
+                    .liquidGlassPill(
                         shape = rowTp.shape(15),
-                        ambientColor = rowTp.primaryGlow,
-                        spotColor = rowTp.primary
+                        accent = rowTp.primary,
+                        tintFill = rowTp.cardSolid,
+                        highlighted = true,
+                        reduceEffects = reduceEffects
                     )
-                    .clip(rowTp.shape(15))
-                    .background(Brush.linearGradient(listOf(rowTp.cardSolid, rowTp.bgBottom)))
-                    .border(2.dp, rowTp.primary, rowTp.shape(15))
                     .clickable(onClick = onAddClick),
                 contentAlignment = Alignment.Center
             ) {
@@ -596,26 +926,26 @@ private fun GameIconRow(
                     imageVector = Icons.Rounded.ViewInAr,
                     contentDescription = "Add your first game",
                     tint = rowTp.primary,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
         } else {
             games.forEach { game ->
                 val selected = game.packageName == selectedPackage
                 val borderColor by animateColorAsState(
-                    targetValue = if (selected) rowTp.primary else rowTp.cardBorder,
+                    targetValue = if (selected) rowTp.primary else Color.White.copy(alpha = 0.20f),
                     animationSpec = MikaMotion.accentCrossfadeSpec(reduceEffects),
                     label = "gameBorder_${game.packageName}"
                 )
                 val scale by animateFloatAsState(
-                    targetValue = if (selected) 1.08f else 1.0f,
+                    targetValue = if (selected) 1.07f else 1.0f,
                     animationSpec = MikaMotion.panelSpring(reduceEffects),
                     label = "gameScale_${game.packageName}"
                 )
 
                 Box(
                     modifier = Modifier
-                        .size(if (selected) 54.dp else 48.dp)
+                        .size(if (selected) 52.dp else 46.dp)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -641,14 +971,17 @@ private fun GameIconRow(
             }
         }
 
-        // "+" Add game tile
+        // "+" Add game glass tile
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .tilePressScale(reduceEffects = reduceEffects)
-                .clip(rowTp.shape(13))
-                .background(rowTp.cardSurface)
-                .border(1.dp, rowTp.cardBorder, rowTp.shape(13))
+                .liquidPressGlow(reduceEffects = reduceEffects)
+                .liquidGlassPill(
+                    shape = rowTp.shape(14),
+                    accent = Color.White,
+                    tintFill = rowTp.cardSolid,
+                    reduceEffects = reduceEffects
+                )
                 .clickable(onClick = onAddClick),
             contentAlignment = Alignment.Center
         ) {
@@ -656,7 +989,7 @@ private fun GameIconRow(
                 imageVector = Icons.Rounded.Add,
                 contentDescription = "Add game",
                 tint = MikaColors.TextPrimary,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -670,11 +1003,14 @@ private fun RoundMoreButton(
     val tp = LocalThemePalette.current
     Box(
         modifier = Modifier
-            .size(46.dp)
-            .tilePressScale(reduceEffects = reduceEffects)
-            .clip(CircleShape)
-            .background(tp.cardSurface)
-            .border(1.dp, tp.cardBorder, CircleShape)
+            .size(42.dp)
+            .liquidPressGlow(reduceEffects = reduceEffects)
+            .liquidGlassPill(
+                shape = CircleShape,
+                accent = tp.secondary,
+                tintFill = tp.cardSolid,
+                reduceEffects = reduceEffects
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -682,7 +1018,7 @@ private fun RoundMoreButton(
             imageVector = Icons.Rounded.MoreVert,
             contentDescription = "Game options",
             tint = MikaColors.TextPrimary,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(21.dp)
         )
     }
 }
@@ -692,10 +1028,13 @@ private fun BottomActionBar(
     launchLabel: String,
     reduceEffects: Boolean,
     animateSheen: Boolean,
+    showGuideButton: Boolean = false,
     onOpenPerformance: () -> Unit,
+    onOpenGuide: () -> Unit = {},
     onLaunchClick: () -> Unit
 ) {
     val tp = LocalThemePalette.current
+    val pillShape = if (tp.chamfered) tp.shape(14) else RoundedCornerShape(999.dp)
     val sheenProgress = if (animateSheen) {
         val tr = rememberInfiniteTransition(label = "launchSheen")
         tr.animateFloat(
@@ -712,66 +1051,113 @@ private fun BottomActionBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .width(96.dp)
-                .tilePressScale(reduceEffects = reduceEffects)
-                .clip(tp.shape(16))
+                .height(50.dp)
+                .liquidPressGlow(reduceEffects = reduceEffects)
+                .liquidGlassPill(
+                    shape = pillShape,
+                    accent = tp.primary,
+                    tintFill = tp.cardSolid,
+                    reduceEffects = reduceEffects
+                )
                 .clickable(onClick = onOpenPerformance)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Speed,
                 contentDescription = "Performance settings",
-                tint = MikaColors.TextPrimary,
-                modifier = Modifier.size(26.dp)
+                tint = tp.primary,
+                modifier = Modifier.size(19.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Performance\nsettings",
-                style = MaterialTheme.typography.labelSmall.copy(
+                text = "Settings",
+                style = MaterialTheme.typography.labelMedium.copy(
                     color = MikaColors.TextPrimary,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 ),
-                textAlign = TextAlign.Center,
-                maxLines = 2
+                maxLines = 1
             )
+        }
+
+        if (showGuideButton) {
+            Row(
+                modifier = Modifier
+                    .height(50.dp)
+                    .liquidPressGlow(reduceEffects = reduceEffects)
+                    .liquidGlassPill(
+                        shape = pillShape,
+                        accent = tp.secondary,
+                        tintFill = tp.cardSolid,
+                        reduceEffects = reduceEffects
+                    )
+                    .clickable(onClick = onOpenGuide)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = "Filter & Guide",
+                    tint = tp.secondary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Filter",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = MikaColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    maxLines = 1
+                )
+            }
         }
 
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(54.dp)
-                .tilePressScale(reduceEffects = reduceEffects, pressedScale = 0.96f)
+                .height(50.dp)
+                .liquidPressGlow(reduceEffects = reduceEffects, pressedScale = 0.96f)
                 .shadow(
-                    elevation = if (reduceEffects) 0.dp else 16.dp,
-                    shape = tp.shape(),
+                    elevation = if (reduceEffects) 0.dp else 14.dp,
+                    shape = pillShape,
                     ambientColor = tp.primaryGlow,
                     spotColor = tp.primary
                 )
-                .clip(tp.shape())
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(tp.primaryDark, tp.primary, tp.secondary)
-                    )
+                .liquidGlassPrimaryCta(
+                    shape = pillShape,
+                    primary = tp.primary,
+                    secondary = tp.secondary,
+                    reduceEffects = reduceEffects
                 )
-                .neonSheenSweep(progress = sheenProgress, color = Color.White, alpha = 0.30f)
+                .neonSheenSweep(progress = sheenProgress, color = Color.White, alpha = 0.24f)
                 .clickable(onClick = onLaunchClick),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = launchLabel,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = tp.onPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = tp.onPrimary,
+                    modifier = Modifier.size(20.dp)
                 )
-            )
+                Text(
+                    text = launchLabel,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = tp.onPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp
+                    )
+                )
+            }
         }
     }
 }
@@ -782,6 +1168,8 @@ private fun HomeMenuSheetContent(
     overlayRunning: Boolean,
     hasOverlayPerm: Boolean,
     hasUsagePerm: Boolean,
+    consoleModeEnabled: Boolean,
+    onToggleConsoleMode: () -> Unit,
     onOpenPerformance: () -> Unit,
     onOpenSidebarPreview: () -> Unit,
     onStartSystemOverlay: () -> Unit,
@@ -818,6 +1206,17 @@ private fun HomeMenuSheetContent(
                 Icon(Icons.Rounded.Close, contentDescription = "Close", tint = MikaColors.TextSecondary)
             }
         }
+
+        MenuOptionRow(
+            icon = Icons.Rounded.SportsEsports,
+            title = if (consoleModeEnabled) "Console X Home: ON" else "Classic Home: ON",
+            subtitle = if (consoleModeEnabled) {
+                "Tap to switch to Classic landscape home layout"
+            } else {
+                "Tap for Console X 3D swipe carousel & START GAME button"
+            },
+            onClick = onToggleConsoleMode
+        )
 
         MenuOptionRow(
             icon = Icons.Rounded.AutoAwesome,

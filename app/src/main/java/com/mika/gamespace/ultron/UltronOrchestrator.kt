@@ -10,14 +10,19 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -27,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   DeviceSensorBridge -> MikaBrain.tick(PhoneState) -> ControlFrame -> Subsystems (speech gated by MikaBrain.shouldSpeak)
  *
  * Features:
- *  - 500ms autonomous loop (zero-allocation steady state, Main-thread UI callbacks safe).
+ *  - Adaptive loop: 0 wakeups when screen is off, 5s idle, 1s in-game/Studio (zero-allocation steady state).
  *  - Edge-triggered system profile apply/restore (DND, Call Silencer, Brightness Lock, Keep Screen On).
  *  - Strict low-end RAM 3D WebView lifecycle: SUBTITLE_ONLY / targetFps==0 par WebView poora destroy.
  *  - Strict Privacy Gate: added game ke bahar aate hi OCR, capture, aur NetGuard VPN band.
@@ -131,8 +136,10 @@ class UltronOrchestrator(
 
     private val running = AtomicBoolean(false)
     private var loopJob: Job? = null
+    private var wakeObserverJob: Job? = null
+    private val wakeChannel = Channel<Unit>(Channel.CONFLATED)
 
-    // Diff caches to avoid redundant Android Binder/WindowManager calls every 500ms
+    // Diff caches to avoid redundant Android Binder/WindowManager calls
     private var lastRenderMode: UltronEngine.RenderMode? = null
     private var lastTargetFps: Int = -1
     private var lastNetGuardActive: Boolean = false
@@ -141,21 +148,43 @@ class UltronOrchestrator(
     private var lastOcrInterval: Long = -1L
     private var lastBadgeTempC: Float = Float.NaN
 
+    fun requestTickNow() {
+        wakeChannel.trySend(Unit)
+    }
+
     fun start() {
         if (!running.compareAndSet(false, true)) return
         sensorBridge.start()
         _uiState.update { it.copy(isRunning = true) }
 
+        wakeObserverJob = scope.launch(Dispatchers.Default) {
+            sensorBridge.telemetry
+                .map { it.inAddedGame }
+                .distinctUntilChanged()
+                .collect { wakeChannel.trySend(Unit) }
+        }
+
         loopJob = scope.launch(Dispatchers.Default) {
             while (isActive) {
+                if (!sensorBridge.screenOnFlow.value && !inMikaStudio) {
+                    // Run one shutdown frame so 3D WebView/NetGuard/capture stop cleanly, then sleep until screen ON.
+                    executeSingleTick()
+                    sensorBridge.screenOnFlow.first { it }
+                    continue
+                }
                 executeSingleTick()
-                delay(500L)
+                val active = sensorBridge.telemetry.value.inAddedGame || inMikaStudio
+                withTimeoutOrNull(if (active) 1_000L else 5_000L) {
+                    wakeChannel.receive()
+                }
             }
         }
     }
 
     fun stop() {
         if (!running.compareAndSet(true, false)) return
+        wakeObserverJob?.cancel()
+        wakeObserverJob = null
         loopJob?.cancel()
         loopJob = null
         sensorBridge.stop()

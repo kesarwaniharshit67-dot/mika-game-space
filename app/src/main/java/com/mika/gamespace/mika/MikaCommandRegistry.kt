@@ -952,6 +952,102 @@ object MikaCommandRegistry {
             }
         ),
         MikaCommandSpec(
+            id = "filter_off",
+            label = "Screen filter OFF",
+            description = "Screen color filter aur dimmer band karo",
+            matches = { Regex("""\b(filter|screen filter|dimmer|night filter|warm filter)\b""").containsMatchIn(it) && hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.OFF, 0.20f, 0f)
+                MikaCommandOutcome("Screen filter aur dimmer band kar diya!", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_warm",
+            label = "Warm / Eye-care filter",
+            description = "Warm blue-light filter ON karo",
+            matches = { Regex("""\b(warm filter|eye\s*care|blue\s*light|filter warm)\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.WARM, cur.strength.coerceAtLeast(0.22f), cur.dim)
+                MikaCommandOutcome("Warm eye-care filter ON kar diya!", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_cool",
+            label = "Cool filter",
+            description = "Cool crisp tint filter ON karo",
+            matches = { Regex("""\b(cool filter|filter cool)\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.COOL, cur.strength.coerceAtLeast(0.20f), cur.dim)
+                MikaCommandOutcome("Cool screen filter ON kar diya!", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_vivid",
+            label = "Vivid tint filter",
+            description = "Subtle cyan-emerald overlay tint ON karo",
+            matches = { Regex("""\b(vivid filter|vivid tint|filter vivid)\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.VIVID, cur.strength.coerceAtLeast(0.18f), cur.dim)
+                MikaCommandOutcome("Vivid tint overlay ON kar diya! (Game files edit nahi hoti.)", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_night",
+            label = "Amber night filter",
+            description = "Amber night screen filter ON karo",
+            matches = { Regex("""\b(night filter|amber filter|amber night|filter night)\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.NIGHT, cur.strength.coerceAtLeast(0.26f), cur.dim)
+                MikaCommandOutcome("Amber night filter ON kar diya!", mood = "relaxed")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_esports",
+            label = "Crimson esports filter",
+            description = "Crimson tint filter ON karo",
+            matches = { Regex("""\b(crimson filter|esports filter|filter crimson)\b""").containsMatchIn(it) && !hasOffWord(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, com.mika.gamespace.data.ScreenFilterPreset.ESPORTS, cur.strength.coerceAtLeast(0.18f), cur.dim)
+                MikaCommandOutcome("Crimson esports tint ON kar diya!", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_dim",
+            label = "Set screen dimmer",
+            description = "Screen dimmer 0-40% set karo (e.g. 'dimmer 20')",
+            matches = { Regex("""\b(dim|dimmer)\b.*\d+""").containsMatchIn(it) },
+            execute = { ctx, rawText, _, activeGamePkg ->
+                val pct = Regex("""(\d+)""").find(rawText)?.value?.toIntOrNull()?.coerceIn(0, 40) ?: 15
+                val repo = GameSpaceRepository.get(ctx)
+                val cur = repo.effectiveFilterFor(activeGamePkg)
+                repo.setGameFilter(activeGamePkg, cur.preset, cur.strength, pct / 100f)
+                MikaCommandOutcome("Screen dimmer $pct% set kar diya (max 40% safe limit).", mood = "happy")
+            }
+        ),
+        MikaCommandSpec(
+            id = "filter_status",
+            label = "Screen filter status",
+            description = "Active screen filter aur dimmer reading batao",
+            matches = { Regex("""\b(filter status|kaunsi filter|filter kya hai)\b""").containsMatchIn(it) },
+            execute = { ctx, _, _, activeGamePkg ->
+                val cur = GameSpaceRepository.get(ctx).effectiveFilterFor(activeGamePkg)
+                val sPct = (cur.strength * 100f).toInt()
+                val dPct = (cur.dim * 100f).toInt()
+                MikaCommandOutcome("Screen filter: ${cur.preset.label} ($sPct%), dimmer: $dPct%.")
+            }
+        ),
+        MikaCommandSpec(
             id = "auto_optimize",
             label = "Auto-optimize app",
             description = "Detect SoC, RAM & capabilities and tune Mika settings automatically",

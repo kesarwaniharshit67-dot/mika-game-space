@@ -13,12 +13,22 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mika.gamespace.R
 import com.mika.gamespace.ui.state.AppThemeOption
 import com.mika.gamespace.ui.state.GamingMode
 
@@ -288,6 +298,73 @@ fun AppThemeOption.backgroundColors(): Triple<Color, Color, Color> {
 fun AppThemeOption.brandAccent(): Color = palette().primary
 
 fun AppThemeOption.usesChamferCorners(): Boolean = palette().chamfered
+
+@OptIn(ExperimentalTextApi::class)
+val OrbitronFamily = FontFamily(
+    Font(
+        resId = R.font.orbitron_var,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        resId = R.font.orbitron_var,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    ),
+    Font(
+        resId = R.font.orbitron_var,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(800))
+    ),
+    Font(
+        resId = R.font.orbitron_var,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(FontVariation.weight(900))
+    )
+)
+
+@OptIn(ExperimentalTextApi::class)
+val OxaniumFamily = FontFamily(
+    Font(
+        resId = R.font.oxanium_var,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+    ),
+    Font(
+        resId = R.font.oxanium_var,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        resId = R.font.oxanium_var,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+    ),
+    Font(
+        resId = R.font.oxanium_var,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    )
+)
+
+/** Futuristic chamfered cut-corner shape for Console X cards & START GAME button. */
+class ChamferShape(private val cutDp: Float = 14f) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val c = (cutDp * density.density).coerceAtMost(minOf(size.width, size.height) / 3f)
+        val path = Path().apply {
+            moveTo(c, 0f)
+            lineTo(size.width - c, 0f)
+            lineTo(size.width, c)
+            lineTo(size.width, size.height - c)
+            lineTo(size.width - c, size.height)
+            lineTo(c, size.height)
+            lineTo(0f, size.height - c)
+            lineTo(0f, c)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
 
 private val MikaTypography = Typography(
     displaySmall = TextStyle(

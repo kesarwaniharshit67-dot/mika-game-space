@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ import com.mika.gamespace.capture.ScreenCaptureService
 import com.mika.gamespace.data.AppLibraryLoader
 import com.mika.gamespace.data.CrashRecord
 import com.mika.gamespace.data.CrashReportStore
+import com.mika.gamespace.data.GameAutoDetector
 import com.mika.gamespace.data.GameEntry
 import com.mika.gamespace.data.GameSpaceRepository
 import com.mika.gamespace.data.GameTimersManager
@@ -68,6 +70,7 @@ import com.mika.gamespace.ui.components.CrashRecoveryDialog
 import com.mika.gamespace.ui.components.EsportsChecklistDialog
 import com.mika.gamespace.ui.components.FeedbackSheetContent
 import com.mika.gamespace.ui.components.GameNotesSheet
+import com.mika.gamespace.ui.components.GraphicsGuideSheetContent
 import com.mika.gamespace.ui.components.MyMomentsSheetContent
 import com.mika.gamespace.ui.components.PermissionRationaleDialog
 import com.mika.gamespace.ui.components.SessionLogsSheetContent
@@ -105,7 +108,8 @@ private enum class RationaleKind {
 @Composable
 fun MikaGameSpaceApp(
     pendingOverlayAction: StateFlow<String?>,
-    onConsumeOverlayAction: () -> Unit
+    onConsumeOverlayAction: () -> Unit,
+    onConsoleLandscapeChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -153,6 +157,8 @@ fun MikaGameSpaceApp(
     var feedbackCrashPrefill by remember { mutableStateOf<CrashRecord?>(null) }
     var unseenCrash by remember { mutableStateOf<CrashRecord?>(CrashReportStore.getLatestUnseen(context)) }
     var launchingGame by remember { mutableStateOf<GameEntry?>(null) }
+    var guideGame by remember { mutableStateOf<GameEntry?>(null) }
+    var scanningGames by remember { mutableStateOf(false) }
     var shortcutSlotPickerIndex by remember { mutableStateOf<Int?>(null) }
     var rationaleDialog by remember { mutableStateOf<RationaleKind?>(null) }
     var pendingPostNotifAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -166,6 +172,34 @@ fun MikaGameSpaceApp(
                 snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
             }
         }
+    }
+
+    val runGameScan: (Boolean) -> Unit = { manual ->
+        if (!scanningGames) {
+            scanningGames = true
+            scope.launch {
+                val detected = GameAutoDetector.scanDetectedGames(context)
+                val added = repo.addGamesAutoDetected(detected, ignoreDismissed = manual && prefs.games.isEmpty())
+                scanningGames = false
+                if (manual) {
+                    showMessage(
+                        when {
+                            added > 0 -> "$added naye game auto-add ho gaye!"
+                            detected.isNotEmpty() -> "Sab ${detected.size} detected games pehle se added hain."
+                            else -> "Koi auto-detected game nahi mila — '+' se add karo."
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        runGameScan(false)
+    }
+
+    LaunchedEffect(currentScreen) {
+        onConsoleLandscapeChanged(true)
     }
 
     LaunchedEffect(timerNotice) {
@@ -394,12 +428,15 @@ fun MikaGameSpaceApp(
     }
     val effectiveMode = selectedGame?.mode ?: prefs.defaultMode
 
+    val activeFilter = repo.effectiveFilterFor(selectedGame?.packageName)
+
     val activeTiles = buildSet {
         if (isRecording) add(ToolTileId.SCREEN_RECORDING)
         if (prefs.mistouchLockEnabled) add(ToolTileId.MISTOUCH_LOCK)
         if (prefs.blockNotificationsEnabled) add(ToolTileId.DND)
         if (prefs.championshipModeActive) add(ToolTileId.CHAMPIONSHIP_MODE)
         if (prefs.statsPillEnabled) add(ToolTileId.STATS_PILL)
+        if (activeFilter.preset != com.mika.gamespace.data.ScreenFilterPreset.OFF) add(ToolTileId.SCREEN_FILTER)
     }
 
     val mappedUiState = Phase1UiState(
@@ -420,6 +457,8 @@ fun MikaGameSpaceApp(
         toolsExpanded = toolsExpanded,
         brightnessPreview = brightnessFrac,
         brightnessLocked = prefs.brightnessLockEnabled,
+        screenFilterLabel = activeFilter.preset.label,
+        screenDimLevel = activeFilter.dim,
         activeToolTiles = activeTiles,
         championshipModeActive = prefs.championshipModeActive,
         batteryPercent = stats.batteryPercent,
@@ -473,9 +512,21 @@ fun MikaGameSpaceApp(
                     playTimeMinutes = playTimeMinutes,
                     permissions = permissions,
                     overlayRunning = overlayRunning,
+                    consoleModeEnabled = prefs.consoleModeEnabled,
+                    scanningGames = scanningGames,
+                    lastSession = sessionLogs.firstOrNull(),
                     onSelectGame = { pkg -> repo.selectGame(pkg) },
                     onOpenAllGames = { showAllGamesSheet = true },
                     onOpenAddGame = { showAddGameSheet = true },
+                    onRescanGames = { runGameScan(true) },
+                    onOpenGuide = { game -> guideGame = game },
+                    onToggleConsoleMode = { enabled ->
+                        repo.setConsoleModeEnabled(enabled)
+                        showMessage(
+                            if (enabled) "Console X Landscape Mode ON"
+                            else "Classic Portrait Mode ON"
+                        )
+                    },
                     onLaunchGame = launchGame,
                     onRemoveGame = { game ->
                         repo.removeGame(game.packageName)
@@ -673,6 +724,11 @@ fun MikaGameSpaceApp(
                         else ProfileStateManager.unregisterBrightnessLockObserver(context)
                     }
                 },
+                onScreenDimChange = { newDim ->
+                    val pkg = selectedGame?.packageName
+                    val cur = repo.effectiveFilterFor(pkg)
+                    repo.setGameFilter(pkg, cur.preset, cur.strength, newDim)
+                },
                 onToggleMore = { toolsExpanded = !toolsExpanded },
                 onMoveTile = { tile, dir -> repo.moveToolTile(tile, dir) },
                 onToggleTileHidden = { tile -> repo.toggleToolTileHidden(tile) },
@@ -740,6 +796,13 @@ fun MikaGameSpaceApp(
                             val next = !prefs.mistouchLockEnabled
                             repo.setMistouchLock(next)
                             showMessage("Mistouch lock ${if (next) "ON (active during floating overlay)" else "OFF"}.")
+                        }
+                        ToolTileId.SCREEN_FILTER -> {
+                            val nextCfg = repo.cycleScreenFilter(selectedGame?.packageName)
+                            showMessage(
+                                if (nextCfg.preset == com.mika.gamespace.data.ScreenFilterPreset.OFF) "Screen filter OFF"
+                                else "Filter: ${nextCfg.preset.label} (${(nextCfg.strength * 100f).toInt()}%)"
+                            )
                         }
                         ToolTileId.CHAMPIONSHIP_MODE -> {
                             val next = !prefs.championshipModeActive
@@ -817,6 +880,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showAddGameSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -844,6 +908,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showAllGamesSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -872,6 +937,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showSessionLogsSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -904,6 +970,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { shortcutSlotPickerIndex = null },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -931,6 +998,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showTimersSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -946,6 +1014,7 @@ fun MikaGameSpaceApp(
             ModalBottomSheet(
                 onDismissRequest = { showMomentsSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -964,6 +1033,54 @@ fun MikaGameSpaceApp(
                 accent = prefs.themeOption.brandAccent(),
                 onDismiss = { showNotesSheet = false }
             )
+        }
+
+        guideGame?.let { target ->
+            val currentTarget = prefs.games.firstOrNull { it.packageName == target.packageName } ?: target
+            val targetFilter = repo.effectiveFilterFor(currentTarget.packageName)
+            val hasCustomFilter = currentTarget.packageName in prefs.perGameFilters
+            ModalBottomSheet(
+                onDismissRequest = { guideGame = null },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 920.dp,
+                containerColor = LocalThemePalette.current.cardSolid,
+                contentColor = MikaColors.TextPrimary
+            ) {
+                GraphicsGuideSheetContent(
+                    game = currentTarget,
+                    accent = LocalThemePalette.current.primary,
+                    filterPreset = targetFilter.preset,
+                    filterStrength = targetFilter.strength,
+                    dimLevel = targetFilter.dim,
+                    hasOverlayPermission = permissions.hasOverlay,
+                    hasCustomFilter = hasCustomFilter,
+                    onSelectGameMode = { mode ->
+                        repo.setGameMode(currentTarget.packageName, mode)
+                        guideGame = currentTarget.copy(mode = mode)
+                        showMessage("${currentTarget.label} profile: ${mode.title}")
+                    },
+                    onFilterChange = { preset, strength, dim ->
+                        repo.setGameFilter(currentTarget.packageName, preset, strength, dim)
+                    },
+                    onResetFilterToGlobal = {
+                        repo.clearGameFilter(currentTarget.packageName)
+                        showMessage("${currentTarget.label} filter reset to default.")
+                    },
+                    onOpenDisplaySettings = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }.onFailure { showMessage("Display settings open nahi ho paayi.") }
+                    },
+                    onLaunchGame = {
+                        guideGame = null
+                        executeLaunch(currentTarget)
+                    },
+                    onSaved = showMessage,
+                    onClose = { guideGame = null }
+                )
+            }
         }
 
         if (showEsportsDialog) {
@@ -1111,6 +1228,7 @@ fun MikaGameSpaceApp(
                     feedbackCrashPrefill = null
                 },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetMaxWidth = 860.dp,
                 containerColor = LocalThemePalette.current.cardSolid,
                 contentColor = MikaColors.TextPrimary
             ) {
@@ -1149,12 +1267,28 @@ fun MikaGameSpaceApp(
             )
         }
 
+        guideGame?.let { target ->
+            val previewFilter = repo.effectiveFilterFor(target.packageName)
+            val previewArgb = com.mika.gamespace.overlay.ScreenFilterMath.computeArgb(
+                previewFilter.preset,
+                previewFilter.strength,
+                previewFilter.dim
+            )
+            if (previewArgb != 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(previewArgb))
+                )
+            }
+        }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.BottomCenter)
                 .safeDrawingPadding()
-                .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+                .padding(bottom = 88.dp, start = 16.dp, end = 16.dp)
         ) { data ->
             Snackbar(
                 snackbarData = data,

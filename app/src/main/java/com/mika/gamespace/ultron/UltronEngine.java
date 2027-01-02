@@ -419,8 +419,10 @@ public final class UltronEngine {
     private long aiBackoffUntil = 0L;
     private long lastAiVisionAt = 0L;
 
-    // 3D Overlay anti-flap hysteresis & cooldown (stops ON/OFF blinking on threshold edges)
+    // 3D Overlay anti-flap hysteresis & escalating cooldown (stops ON/OFF blinking loops)
     private static final long THREE_D_REENABLE_COOLDOWN_MS = 30_000L;
+    private static final long THREE_D_SECOND_COOLDOWN_MS = 120_000L;
+    private static final int THREE_D_MAX_AUTO_PAUSES = 3;
     private static final float THREE_D_TEMP_RECOVERY_MARGIN_C = 1.5f;
     private static final long THREE_D_RAM_RECOVERY_MARGIN_MB = 140L;
     private static final float THREE_D_FPS_TEMP_HYSTERESIS_C = 1.0f;
@@ -435,6 +437,7 @@ public final class UltronEngine {
     // 3D anti-flap runtime state
     private boolean threeDAutoPaused = false;
     private long threeDAutoPausedAtMs = -1L;
+    private int threeDAutoPauseCount = 0;
     private boolean threeDFpsClamped15 = false;
 
     // =========================================================================
@@ -490,6 +493,9 @@ public final class UltronEngine {
 
     /** Called by EliteUltron or WebView renderer recovery so 3D does not immediately re-attach and flap. */
     public synchronized void notifyExternal3dPause(long nowMs) {
+        if (!threeDAutoPaused) {
+            threeDAutoPauseCount++;
+        }
         threeDAutoPaused = true;
         threeDAutoPausedAtMs = nowMs;
     }
@@ -800,6 +806,7 @@ public final class UltronEngine {
         } else if (!s.userWants3d) {
             threeDAutoPaused = false;
             threeDAutoPausedAtMs = -1L;
+            threeDAutoPauseCount = 0;
             threeDFpsClamped15 = false;
             renderMode = s.inGame ? RenderMode.SUBTITLE_ONLY : RenderMode.OFF;
             fps = 0;
@@ -812,15 +819,19 @@ public final class UltronEngine {
                 if (!threeDAutoPaused) {
                     threeDAutoPaused = true;
                     threeDAutoPausedAtMs = now;
+                    threeDAutoPauseCount++;
                 }
-            } else if (threeDAutoPaused) {
+            } else if (threeDAutoPaused && threeDAutoPauseCount < THREE_D_MAX_AUTO_PAUSES) {
+                long requiredCooldownMs = (threeDAutoPauseCount <= 1)
+                        ? THREE_D_REENABLE_COOLDOWN_MS
+                        : THREE_D_SECOND_COOLDOWN_MS;
                 boolean cooledDown = (s.tempC <= (activeEmergencyTemp - THREE_D_TEMP_RECOVERY_MARGIN_C))
                         && (s.thermalHeadroom < 0f || s.thermalHeadroom <= (headroomEmergencyThreshold - 0.12f));
                 boolean ramRecovered = (s.freeRamMb <= 0L)
                         || (s.freeRamMb >= (ramEmergencyMb + THREE_D_RAM_RECOVERY_MARGIN_MB));
                 boolean batRecovered = (s.batteryPct < 0 || s.batteryPct >= 16);
                 boolean heldLongEnough = (threeDAutoPausedAtMs < 0L)
-                        || (now - threeDAutoPausedAtMs) >= THREE_D_REENABLE_COOLDOWN_MS;
+                        || (now - threeDAutoPausedAtMs) >= requiredCooldownMs;
                 if (cooledDown && ramRecovered && batRecovered && heldLongEnough) {
                     threeDAutoPaused = false;
                     threeDAutoPausedAtMs = -1L;
@@ -828,13 +839,10 @@ public final class UltronEngine {
             }
 
             if (!s.inGame) {
-                if (!threeDAutoPaused && (s.batteryPct < 0 || s.batteryPct > 15)) {
-                    renderMode = RenderMode.GAME_3D_15FPS;
-                    fps = 15;
-                } else {
-                    renderMode = RenderMode.OFF;
-                    fps = 0;
-                }
+                // Keep floating 3D WebGL strictly inside games so it never drains GPU/CPU/RAM over chat/launcher apps.
+                // (Users can still open Mika Studio anytime for full 3D customization.)
+                renderMode = RenderMode.OFF;
+                fps = 0;
             } else if (threeDAutoPaused) {
                 renderMode = RenderMode.SUBTITLE_ONLY;
                 fps = 0; // Signal to destroy WebView completely until real recovery + cooldown

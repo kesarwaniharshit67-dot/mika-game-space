@@ -99,6 +99,7 @@ class FloatingMikaController(
     private var avatarWebView: WebView? = null
     private var badgeView: TextView? = null
     private var webViewReady: Boolean = false
+    private var modelReady: Boolean = false
 
     // Window 2: Compact 1-line fading subtitle bar (always FLAG_NOT_TOUCHABLE)
     private var subtitleView: TextView? = null
@@ -243,8 +244,8 @@ class FloatingMikaController(
                 val wPx = dp(size.widthDp)
                 val hPx = dp(size.heightDp)
                 wv.layoutParams = LinearLayout.LayoutParams(wPx, hPx)
-                params.width = WindowManager.LayoutParams.WRAP_CONTENT
-                params.height = WindowManager.LayoutParams.WRAP_CONTENT
+                params.width = wPx
+                params.height = hPx + dp(26)
                 runCatching { windowManager.updateViewLayout(container, params) }
             }
             _state.update { it.copy(size = size) }
@@ -306,17 +307,18 @@ class FloatingMikaController(
             setBackgroundColor(Color.TRANSPARENT)
         }
 
-        // Tiny pill docked directly above Mika's head (no detached floating badge)
+        // Tiny pill docked directly above Mika's head (fixed window width stops relayout flicker)
         val pill = TextView(appContext).apply {
             textSize = 10f
             setTextColor(Color.parseColor("#CCF3FF"))
             setPadding(dp(7), dp(2), dp(7), dp(2))
             background = GradientDrawable().apply {
                 cornerRadius = dp(99).toFloat()
-                setColor(Color.argb(185, 14, 18, 26))
-                setStroke(dp(1), Color.argb(140, 53, 224, 255))
+                setColor(Color.argb(195, 14, 18, 26))
+                setStroke(dp(1), Color.argb(145, 53, 224, 255))
             }
             maxLines = 1
+            gravity = Gravity.CENTER
         }
         val pillLp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -326,7 +328,9 @@ class FloatingMikaController(
 
         val webView = WebView(appContext).apply {
             setBackgroundColor(Color.TRANSPARENT)
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            // Keep LAYER_TYPE_NONE so Chromium renders WebGL directly onto the hardware-accelerated
+            // overlay window without a double-buffered offscreen HardwareLayer (fixes Mali/Android 13+ flicker)
+            setLayerType(View.LAYER_TYPE_NONE, null)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -358,7 +362,6 @@ class FloatingMikaController(
                 override fun onPageFinished(view: WebView?, url: String?) {
                     webViewReady = true
                     evalJsSafe("window.__mikaSetFps && window.__mikaSetFps($currentTargetFps);")
-                    evalJsSafe("window.__mikaSetOutfit && window.__mikaSetOutfit($currentOutfitIndex);")
                     evalJsSafe("window.__mikaSetLook && window.__mikaSetLook($currentLookIndex);")
                     if (lastSpeakingState) {
                         evalJsSafe("window.__mikaSetSpeaking && window.__mikaSetSpeaking(true);")
@@ -384,18 +387,18 @@ class FloatingMikaController(
             }
         }
 
-        val wvLp = LinearLayout.LayoutParams(dp(currentSize.widthDp), dp(currentSize.heightDp))
+        val boxW = dp(currentSize.widthDp)
+        val boxH = dp(currentSize.heightDp) + dp(26)
+        val wvLp = LinearLayout.LayoutParams(boxW, dp(currentSize.heightDp))
         root.addView(webView, wvLp)
 
         val dm = appContext.resources.displayMetrics
-        val boxW = dp(currentSize.widthDp)
-        val boxH = dp(currentSize.heightDp) + dp(24)
         savedX = savedX.coerceIn(0, (dm.widthPixels - boxW).coerceAtLeast(0))
         savedY = savedY.coerceIn(dp(24), (dm.heightPixels - boxH).coerceAtLeast(dp(24)))
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            boxW,
+            boxH,
             overlayWindowType(),
             buildAvatarWindowFlags(touchLocked),
             PixelFormat.TRANSLUCENT
@@ -415,21 +418,29 @@ class FloatingMikaController(
             avatarWebView = webView
             badgeView = pill
             webViewReady = false
+            modelReady = false
+            updateBadgeText()
 
-            val maxDpr = when (com.mika.gamespace.data.DeviceCapabilities.get(appContext).tier) {
-                com.mika.gamespace.data.DeviceTier.ULTRA_LOW -> "1.75"
-                com.mika.gamespace.data.DeviceTier.HIGH -> "2.5"
-                else -> "2.25"
+            val caps = com.mika.gamespace.data.DeviceCapabilities.get(appContext)
+            val entryGpu = com.mika.gamespace.data.DeviceCapabilities.isEntryGpuSoc(
+                caps.socModel, caps.hardware, caps.socFamily
+            )
+            val maxDpr = when {
+                caps.tier == com.mika.gamespace.data.DeviceTier.ULTRA_LOW -> "1.25"
+                caps.tier == com.mika.gamespace.data.DeviceTier.ENTRY || entryGpu -> "1.5"
+                else -> "1.75"
             }
             val url = Uri.parse(VIEWER_ASSET_URL).buildUpon()
                 .appendQueryParameter("float3d", "1")
                 .appendQueryParameter("fps", fps.toString())
                 .appendQueryParameter("outfit", currentOutfitIndex.toString())
                 .appendQueryParameter("look", currentLookIndex.toString())
-                .appendQueryParameter("aa", "1")
+                .appendQueryParameter("aa", if (entryGpu) "0" else "1")
                 .appendQueryParameter("maxDpr", maxDpr)
                 .build()
                 .toString()
+            webView.onResume()
+            webView.resumeTimers()
             webView.loadUrl(url)
         }.onFailure { err ->
             Log.e(TAG, "Failed to attach floating 3D overlay: ${err.message}")
@@ -508,6 +519,7 @@ class FloatingMikaController(
         avatarParams = null
         badgeView = null
         webViewReady = false
+        modelReady = false
         lastBadgeText = ""
 
         if (wv != null) {
@@ -613,7 +625,18 @@ class FloatingMikaController(
         fun onOutfitLoaded(index: Int, name: String) {
             runOnMain {
                 currentOutfitIndex = index
+                modelReady = true
                 _state.update { it.copy(outfitIndex = index, outfitName = name) }
+                updateBadgeText()
+            }
+        }
+
+        @JavascriptInterface
+        fun onModelReady(name: String) {
+            runOnMain {
+                modelReady = true
+                _state.update { it.copy(outfitName = name) }
+                updateBadgeText()
             }
         }
 
@@ -626,7 +649,11 @@ class FloatingMikaController(
     private fun updateBadgeText() {
         val pill = badgeView ?: return
         val s = _state.value
-        val fpsText = if (s.measuredFps > 0) "${s.measuredFps}fps" else "${s.targetFps}fps"
+        val fpsText = when {
+            !modelReady -> "3D…"
+            s.measuredFps > 0 -> "${s.measuredFps}fps"
+            else -> "${s.targetFps}fps"
+        }
         val tempText = "${s.tempC.toInt()}°"
         val lockIcon = if (s.isTouchLocked) " 🔒" else ""
         val next = "$fpsText • $tempText$lockIcon"

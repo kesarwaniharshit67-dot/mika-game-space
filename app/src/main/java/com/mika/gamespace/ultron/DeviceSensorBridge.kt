@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -40,7 +41,8 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Design rules:
  *  - Battery & Screen On/Off event-driven BroadcastReceiver se read hote hain (0 polling cost).
- *  - RAM, Thermal Headroom, aur Foreground Game polling 2s interval par throttled hai (battery safe).
+ *  - Screen OFF par sabhi polling loops suspend ho jate hain (0 background wakeups).
+ *  - Outside games & panel closed: RAM/Thermal/Display IPC skip hota hai; sirf auto-open ke liye lightweight check.
  *  - TCP Ping sirf tab chalta hai jab game foreground mein ho ya user ne panel khola ho.
  *  - Always uses SystemClock.elapsedRealtime() for UltronEngine monotonic timestamps.
  */
@@ -78,6 +80,12 @@ class DeviceSensorBridge(
     private val _telemetry = MutableStateFlow(HardwareTelemetry())
     val telemetry: StateFlow<HardwareTelemetry> = _telemetry.asStateFlow()
 
+    private val _screenOnFlow = MutableStateFlow(true)
+    val screenOnFlow: StateFlow<Boolean> = _screenOnFlow.asStateFlow()
+
+    private val _pingDemand = MutableStateFlow(false)
+    private val _sensorDemand = MutableStateFlow(false)
+
     // Reusable MemoryInfo object to avoid per-tick GC allocations on low-RAM devices
     private val memoryInfo = ActivityManager.MemoryInfo()
 
@@ -85,6 +93,7 @@ class DeviceSensorBridge(
     private val manualLaunchPkg = AtomicReference<String?>(null)
     @Volatile private var manualGraceUntilMs: Long = 0L
     @Volatile private var gameExitGraceUntilMs: Long = 0L
+    @Volatile private var autoOpenEnabled: Boolean = true
     @Volatile private var pingProbeEnabled: Boolean = true
     @Volatile private var forcePingWhilePanelOpen: Boolean = false
     @Volatile var externalPingProvider: (() -> Int?)? = null
@@ -100,17 +109,39 @@ class DeviceSensorBridge(
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_BATTERY_CHANGED -> parseBatteryIntent(intent)
-                Intent.ACTION_SCREEN_ON -> _telemetry.update { it.copy(screenOn = true) }
-                Intent.ACTION_SCREEN_OFF -> _telemetry.update {
-                    it.copy(screenOn = false, pingMs = -1)
+                Intent.ACTION_SCREEN_ON -> {
+                    _screenOnFlow.value = true
+                    _telemetry.update { it.copy(screenOn = true) }
+                    refreshDemands()
+                }
+                Intent.ACTION_SCREEN_OFF -> {
+                    _screenOnFlow.value = false
+                    _telemetry.update { it.copy(screenOn = false, pingMs = -1) }
+                    refreshDemands()
                 }
             }
         }
     }
 
+    private fun refreshDemands() {
+        val cur = _telemetry.value
+        val screenInteractive = _screenOnFlow.value
+        val hasGames = addedGamePackages.get().isNotEmpty()
+        _pingDemand.value = screenInteractive && pingProbeEnabled && (cur.inAddedGame || forcePingWhilePanelOpen)
+        _sensorDemand.value = screenInteractive && (
+            cur.inAddedGame || forcePingWhilePanelOpen || (autoOpenEnabled && hasGames)
+        )
+    }
+
     /** Game library update hone par yahan se added package names set karo. */
     fun setAddedGamePackages(packages: Set<String>) {
         addedGamePackages.set(packages.toSet())
+        refreshDemands()
+    }
+
+    fun setAutoOpenEnabled(enabled: Boolean) {
+        autoOpenEnabled = enabled
+        refreshDemands()
     }
 
     /**
@@ -123,11 +154,18 @@ class DeviceSensorBridge(
         _telemetry.update {
             it.copy(activePackage = packageName, inAddedGame = true)
         }
+        refreshDemands()
+        if (started.get()) {
+            scope.launch(Dispatchers.Default) {
+                sampleSystemMetrics(lightweightOnly = false)
+            }
+        }
     }
 
     fun setPingPolicy(enabled: Boolean, forceWhilePanelOpen: Boolean = false) {
         pingProbeEnabled = enabled
         forcePingWhilePanelOpen = forceWhilePanelOpen
+        refreshDemands()
     }
 
     fun start() {
@@ -148,51 +186,51 @@ class DeviceSensorBridge(
             parseBatteryIntent(stickyBattery)
         }
 
+        val interactive = powerManager.isInteractive
+        _screenOnFlow.value = interactive
         _telemetry.update {
             it.copy(
-                screenOn = powerManager.isInteractive,
+                screenOn = interactive,
                 screenHz = readDisplayHz()
             )
         }
+        refreshDemands()
 
-        // Loop 1: Low-cost hardware & foreground package poll (paused when screen is off)
+        // Loop 1: Event-gated hardware & foreground package poll (0 wakeups while screen is off or idle without auto-open)
         sensorLoopJob = scope.launch(Dispatchers.Default) {
             while (isActive) {
-                if (_telemetry.value.screenOn) {
-                    sampleSystemMetrics()
-                    delay(2_000L)
-                } else {
-                    delay(10_000L)
+                if (!_sensorDemand.value) {
+                    _sensorDemand.first { it }
+                    continue
                 }
+                val snap = _telemetry.value
+                val activeMonitoring = snap.inAddedGame || forcePingWhilePanelOpen
+                sampleSystemMetrics(lightweightOnly = !activeMonitoring)
+                delay(if (activeMonitoring) 2_500L else 4_000L)
             }
         }
 
-        // Loop 2: Zero-payload TCP ping probe (strictly gated to in-game or open panel; reuses external ping when active)
+        // Loop 2: Zero-payload TCP ping probe (0 wakeups outside active game or open panel; reuses external ping when panel is open)
         pingLoopJob = scope.launch(Dispatchers.IO) {
             while (isActive) {
-                val cur = _telemetry.value
-                if (!cur.screenOn) {
-                    delay(8_000L)
-                    continue
-                }
-                val shouldPing = pingProbeEnabled && (cur.inAddedGame || forcePingWhilePanelOpen)
-                if (shouldPing) {
-                    val netType = readNetworkType()
-                    val sharedPing = if (forcePingWhilePanelOpen) externalPingProvider?.invoke() else null
-                    val ms = when {
-                        netType == "Offline" -> -1
-                        sharedPing != null -> sharedPing
-                        else -> measureTcpPingMs()
-                    }
-                    _telemetry.update { it.copy(networkType = netType, pingMs = ms) }
-                    delay(if (forcePingWhilePanelOpen) 1_500L else 3_000L)
-                } else {
-                    val netType = readNetworkType()
-                    if (cur.networkType != netType || cur.pingMs != -1) {
+                if (!_pingDemand.value) {
+                    val cur = _telemetry.value
+                    val netType = if (cur.screenOn) readNetworkType() else cur.networkType
+                    if (cur.pingMs != -1 || cur.networkType != netType) {
                         _telemetry.update { it.copy(networkType = netType, pingMs = -1) }
                     }
-                    delay(6_000L)
+                    _pingDemand.first { it }
+                    continue
                 }
+                val netType = readNetworkType()
+                val sharedPing = if (forcePingWhilePanelOpen) externalPingProvider?.invoke() else null
+                val ms = when {
+                    netType == "Offline" -> -1
+                    sharedPing != null -> sharedPing
+                    else -> measureTcpPingMs()
+                }
+                _telemetry.update { it.copy(networkType = netType, pingMs = ms) }
+                delay(if (forcePingWhilePanelOpen) 1_500L else 3_000L)
             }
         }
     }
@@ -261,38 +299,17 @@ class DeviceSensorBridge(
         }
     }
 
-    private fun sampleSystemMetrics() {
-        // 1. RAM (reusing MemoryInfo instance)
-        activityManager.getMemoryInfo(memoryInfo)
-        val freeMb = memoryInfo.availMem / (1024L * 1024L)
-        val totalMb = memoryInfo.totalMem / (1024L * 1024L)
-        val lowMem = memoryInfo.lowMemory
-
-        // 2. Thermal status & Android 11+ headroom (rate-limited to every 10s as Android recommends)
-        val thermalStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            powerManager.currentThermalStatus
-        } else {
-            PowerManager.THERMAL_STATUS_NONE
-        }
+    private fun sampleSystemMetrics(lightweightOnly: Boolean = false) {
         val nowElapsed = SystemClock.elapsedRealtime()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (nowElapsed - lastThermalHeadroomAtMs) >= 10_000L) {
-            lastThermalHeadroomAtMs = nowElapsed
-            val hr = runCatching { powerManager.getThermalHeadroom(10) }.getOrDefault(Float.NaN)
-            if (!hr.isNaN() && hr >= 0f) {
-                cachedHeadroom = hr
-            }
-        }
+        val prevSnap = _telemetry.value
+        val prevPkg = prevSnap.activePackage
+        val prevInGame = prevSnap.inAddedGame
 
-        // 3. Display refresh rate
-        val hz = readDisplayHz()
-
-        // 4. Foreground package detection via UsageStatsManager
+        // 1. Foreground package detection via UsageStatsManager (skip when auto-open off & not in game)
         val hasUsage = hasUsageStatsPermission()
         val games = addedGamePackages.get()
-        val prevPkg = _telemetry.value.activePackage
-        val prevInGame = _telemetry.value.inAddedGame
         var currentPkg = prevPkg
-        if (hasUsage) {
+        if (hasUsage && (games.isNotEmpty() || prevInGame)) {
             val detected = queryTopPackage()
             if (detected != null && !isTransientOverlayPackage(detected)) {
                 currentPkg = detected
@@ -331,6 +348,47 @@ class DeviceSensorBridge(
             inGame = false
         }
 
+        val stateChanged = (prevPkg != currentPkg) ||
+            (prevInGame != inGame) ||
+            (prevSnap.hasUsageStatsAccess != hasUsage)
+
+        if (lightweightOnly && !inGame) {
+            if (stateChanged) {
+                _telemetry.update {
+                    it.copy(
+                        activePackage = currentPkg,
+                        inAddedGame = false,
+                        hasUsageStatsAccess = hasUsage
+                    )
+                }
+                refreshDemands()
+            }
+            return
+        }
+
+        // 2. RAM (reusing MemoryInfo instance)
+        activityManager.getMemoryInfo(memoryInfo)
+        val freeMb = memoryInfo.availMem / (1024L * 1024L)
+        val totalMb = memoryInfo.totalMem / (1024L * 1024L)
+        val lowMem = memoryInfo.lowMemory
+
+        // 3. Thermal status & Android 11+ headroom (rate-limited to every 15s for battery efficiency)
+        val thermalStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            powerManager.currentThermalStatus
+        } else {
+            PowerManager.THERMAL_STATUS_NONE
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (nowElapsed - lastThermalHeadroomAtMs) >= 15_000L) {
+            lastThermalHeadroomAtMs = nowElapsed
+            val hr = runCatching { powerManager.getThermalHeadroom(10) }.getOrDefault(Float.NaN)
+            if (!hr.isNaN() && hr >= 0f) {
+                cachedHeadroom = hr
+            }
+        }
+
+        // 4. Display refresh rate
+        val hz = readDisplayHz()
+
         _telemetry.update {
             it.copy(
                 thermalStatus = thermalStatus,
@@ -343,6 +401,9 @@ class DeviceSensorBridge(
                 inAddedGame = inGame,
                 hasUsageStatsAccess = hasUsage
             )
+        }
+        if (prevInGame != inGame) {
+            refreshDemands()
         }
     }
 

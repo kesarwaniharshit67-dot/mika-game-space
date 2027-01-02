@@ -41,7 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mika.gamespace.data.GameTimersManager
+import com.mika.gamespace.ui.theme.LocalThemePalette
 import com.mika.gamespace.ui.theme.MikaColors
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 
 @Composable
 fun TimersSheetContent(
@@ -50,6 +52,7 @@ fun TimersSheetContent(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val tp = LocalThemePalette.current
     val timers by GameTimersManager.timers.collectAsState()
     var customLabel by remember { mutableStateOf("") }
     var customMins by remember { mutableStateOf("5") }
@@ -142,9 +145,12 @@ fun TimersSheetContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF1A1E24))
-                        .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                        .liquidGlassSurface(
+                            shape = tp.shape(14),
+                            baseColor = tp.cardSolid,
+                            accent = accent,
+                            alpha = 0.56f
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween

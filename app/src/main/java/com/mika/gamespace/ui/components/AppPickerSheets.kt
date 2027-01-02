@@ -172,11 +172,13 @@ fun AppPickerSheetContent(
             }
         }
 
+        val maxListHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.48f)
+            .coerceIn(130f, 360f).dp
         if (loading) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp),
+                    .height(130.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -189,7 +191,7 @@ fun AppPickerSheetContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp),
+                    .height(110.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text("Koi app nahi mila.", style = MaterialTheme.typography.bodyMedium)
@@ -198,7 +200,7 @@ fun AppPickerSheetContent(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 380.dp),
+                    .heightIn(max = maxListHeight),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
@@ -311,10 +313,12 @@ fun AllGamesSheetContent(
                 }
             }
         } else {
+            val maxGamesHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.56f)
+                .coerceIn(140f, 380f).dp
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 380.dp),
+                    .heightIn(max = maxGamesHeight),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(games, key = { it.packageName }) { game ->

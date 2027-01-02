@@ -90,13 +90,67 @@ class MikaV35CoreTest {
     fun eliteUltronDoesNotSelfKillNormalWebViewPss() {
         val brain = MikaBrain()
         val input = com.mika.gamespace.ultron.EliteUltron.EliteTelemetryInput(
-            10_000L, 36.0f, 0.3f, 500, 900L, 240L, 40, 90, 20, -1, false, true, "com.example.game"
+            10_000L, 36.0f, 0.3f, 500, 900L, 420L, 40, 90, 20, -1, false, true, "com.example.game"
         )
         val dir = brain.elite.supervise(input)
         assertFalse(
-            "Normal 240MB WebView PSS must not trigger UNLOAD_3D_WEBVIEW_NOW",
+            "Normal 420MB 64-bit Compose+WebView+VRM PSS must not trigger UNLOAD_3D_WEBVIEW_NOW",
             dir.recoveryActions.contains(com.mika.gamespace.ultron.EliteUltron.RecoveryAction.UNLOAD_3D_WEBVIEW_NOW)
         )
+    }
+
+    @Test
+    fun threeDOverlayBackoffStopsRepeatedLoops() {
+        val engine = UltronEngine()
+        engine.configureHardwareThresholds(450L, 39.0f, 42.0f, 120, 25_000L, 45L * 60_000L)
+
+        // Pause #1 -> recovers after 30s
+        engine.notifyExternal3dPause(10_000L)
+        engine.tick(
+            UltronEngine.PhoneState.builder(45_000L).inGame(true).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertFalse(engine.isThreeDAutoPaused)
+
+        // Pause #2 -> must wait 120s (still paused at +45s, recovers at +125s)
+        engine.notifyExternal3dPause(50_000L)
+        engine.tick(
+            UltronEngine.PhoneState.builder(95_000L).inGame(true).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertTrue(engine.isThreeDAutoPaused)
+        engine.tick(
+            UltronEngine.PhoneState.builder(175_000L).inGame(true).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertFalse(engine.isThreeDAutoPaused)
+
+        // Pause #3 -> stays paused until user toggles 3D OFF -> ON
+        engine.notifyExternal3dPause(180_000L)
+        engine.tick(
+            UltronEngine.PhoneState.builder(500_000L).inGame(true).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertTrue(engine.isThreeDAutoPaused)
+
+        // User toggles OFF then ON -> resets cleanly
+        engine.tick(
+            UltronEngine.PhoneState.builder(501_000L).inGame(true).screenOn(true).userWants3d(false)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        val back = engine.tick(
+            UltronEngine.PhoneState.builder(502_000L).inGame(true).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertFalse(engine.isThreeDAutoPaused)
+        assertEquals(UltronEngine.RenderMode.GAME_3D_20FPS, back.renderMode)
+
+        // Outside a game -> floating 3D MUST stay OFF to prevent background GPU/battery drain
+        val outOfGame = engine.tick(
+            UltronEngine.PhoneState.builder(504_000L).inGame(false).screenOn(true).userWants3d(true)
+                .tempC(34.0f).freeRamMb(900L).batteryPct(80).gameMode(UltronEngine.GameMode.BALANCED).build()
+        )
+        assertEquals(UltronEngine.RenderMode.OFF, outOfGame.renderMode)
     }
 
     @Test

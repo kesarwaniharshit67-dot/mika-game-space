@@ -1,6 +1,7 @@
 package com.mika.gamespace
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +11,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.mika.gamespace.data.AppLanguageStore
 import com.mika.gamespace.data.LocalAppLanguage
 import com.mika.gamespace.data.LocalAppStrings
@@ -28,6 +32,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        applyFullLandscapeImmersive()
         AppLanguageStore.load(this)
         handleIncomingIntent(intent)
 
@@ -51,11 +56,31 @@ class MainActivity : ComponentActivity() {
                 MikaTheme(themeOption = appPrefs.themeOption) {
                     MikaGameSpaceApp(
                         pendingOverlayAction = pendingOverlayAction,
-                        onConsumeOverlayAction = { pendingOverlayAction.value = null }
+                        onConsumeOverlayAction = { pendingOverlayAction.value = null },
+                        onConsoleLandscapeChanged = {
+                            applyFullLandscapeImmersive()
+                        }
                     )
                 }
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applyFullLandscapeImmersive()
+        }
+    }
+
+    private fun applyFullLandscapeImmersive() {
+        val target = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (requestedOrientation != target) {
+            requestedOrientation = target
+        }
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
     override fun onNewIntent(intent: Intent) {

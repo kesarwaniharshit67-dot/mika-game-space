@@ -49,6 +49,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.mika.gamespace.ui.theme.LocalThemePalette
+import com.mika.gamespace.ui.theme.liquidGlassSurface
 
 @Composable
 fun SessionLogsSheetContent(
@@ -59,6 +60,7 @@ fun SessionLogsSheetContent(
     onClearAll: () -> Unit,
     onClose: () -> Unit
 ) {
+    val tp = LocalThemePalette.current
     var selectedLogId by remember(logs) { mutableStateOf(logs.firstOrNull()?.id) }
     var lastTwoMinutesOnly by remember { mutableStateOf(false) }
     val selected = logs.firstOrNull { it.id == selectedLogId } ?: logs.firstOrNull()
@@ -95,7 +97,7 @@ fun SessionLogsSheetContent(
         if (estimatedSocLoadPct >= 0) {
             Text(
                 text = "Estimated load (thermal + current proxy): $estimatedSocLoadPct%",
-                style = MaterialTheme.typography.labelSmall.copy(color = LocalThemePalette.current.secondary)
+                style = MaterialTheme.typography.labelSmall.copy(color = tp.secondary)
             )
         }
 
@@ -128,9 +130,9 @@ fun SessionLogsSheetContent(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(LocalThemePalette.current.shape(10))
-                            .background(if (isSel) LocalThemePalette.current.primary.copy(alpha = 0.16f) else LocalThemePalette.current.tileSurface)
-                            .border(1.dp, if (isSel) LocalThemePalette.current.primary else LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(10))
+                            .clip(tp.shape(10))
+                            .background(if (isSel) tp.primary.copy(alpha = 0.16f) else tp.tileSurface)
+                            .border(1.dp, if (isSel) tp.primary else tp.cardBorder, tp.shape(10))
                             .clickable { selectedLogId = log.id }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
@@ -140,7 +142,7 @@ fun SessionLogsSheetContent(
                             text = "${log.gameLabel.take(8)}\n$timeStr",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
-                                color = if (isSel) LocalThemePalette.current.primary else MikaColors.TextSecondary
+                                color = if (isSel) tp.primary else MikaColors.TextSecondary
                             ),
                             maxLines = 2
                         )
@@ -153,8 +155,9 @@ fun SessionLogsSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(12))
+                .clip(tp.shape(12))
                 .background(Color(0x661A1E24))
+                .border(0.8.dp, Color.White.copy(alpha = 0.18f), tp.shape(12))
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -192,9 +195,12 @@ fun SessionLogsSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(16))
-                .background(LocalThemePalette.current.tileSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
+                .liquidGlassSurface(
+                    shape = tp.shape(16),
+                    baseColor = tp.cardSolid,
+                    accent = tp.secondary,
+                    alpha = 0.56f
+                )
                 .padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -240,9 +246,12 @@ fun SessionLogsSheetContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LocalThemePalette.current.shape(16))
-                .background(LocalThemePalette.current.tileSurface)
-                .border(1.dp, LocalThemePalette.current.cardBorder, LocalThemePalette.current.shape(16))
+                .liquidGlassSurface(
+                    shape = tp.shape(16),
+                    baseColor = tp.cardSolid,
+                    accent = MikaColors.ArcHeatMid,
+                    alpha = 0.52f
+                )
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {

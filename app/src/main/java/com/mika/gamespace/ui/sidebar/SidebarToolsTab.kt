@@ -28,7 +28,9 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BrightnessHigh
+import androidx.compose.material.icons.rounded.BrightnessLow
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Edit
@@ -65,12 +67,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mika.gamespace.overlay.ScreenFilterMath
 import com.mika.gamespace.ui.state.Phase1UiState
 import com.mika.gamespace.ui.state.ToolTileId
 import com.mika.gamespace.ui.theme.MikaColors
 import com.mika.gamespace.ui.theme.MikaMotion
 import com.mika.gamespace.ui.theme.tilePressScale
 import com.mika.gamespace.ui.theme.LocalThemePalette
+import kotlin.math.roundToInt
 
 @Composable
 fun SidebarToolsTab(
@@ -81,6 +85,7 @@ fun SidebarToolsTab(
     customiseMode: Boolean = false,
     onBrightnessChange: (Float) -> Unit,
     onToggleBrightnessLock: () -> Unit,
+    onScreenDimChange: (Float) -> Unit = {},
     onToggleMore: () -> Unit,
     onMoveTile: (ToolTileId, Int) -> Unit = { _, _ -> },
     onToggleTileHidden: (ToolTileId) -> Unit = {},
@@ -229,7 +234,8 @@ fun SidebarToolsTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(LocalThemePalette.current.shape(14))
-                .background(Color(0x88242A32))
+                .background(Color(0x78242A32))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.14f else 0.24f), LocalThemePalette.current.shape(14))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -273,6 +279,53 @@ fun SidebarToolsTab(
             )
         }
 
+        // Compact non-root Screen Dimmer slider (0–40%)
+        val dimPct = (state.screenDimLevel * 100f).roundToInt()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(LocalThemePalette.current.shape(14))
+                .background(Color(0x661C222B))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.20f), LocalThemePalette.current.shape(14))
+                .padding(horizontal = 10.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.BrightnessLow,
+                contentDescription = "Screen dimmer",
+                tint = if (dimPct > 0) accent else MikaColors.TextSecondary,
+                modifier = Modifier.size(17.dp)
+            )
+            Text(
+                text = "Dim",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    color = MikaColors.TextSecondary,
+                    fontWeight = FontWeight.Medium
+                )
+            )
+            Slider(
+                value = state.screenDimLevel.coerceIn(0f, ScreenFilterMath.MAX_DIM_LEVEL),
+                onValueChange = onScreenDimChange,
+                valueRange = 0f..ScreenFilterMath.MAX_DIM_LEVEL,
+                modifier = Modifier.weight(1f).height(24.dp),
+                colors = SliderDefaults.colors(
+                    thumbColor = if (dimPct > 0) accent else MikaColors.TextPrimary,
+                    activeTrackColor = accent,
+                    inactiveTrackColor = Color(0x33FFFFFF)
+                )
+            )
+            Text(
+                text = "$dimPct%",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (dimPct > 0) accent else MikaColors.TextSecondary
+                )
+            )
+        }
+
         // Filtered & ordered 3-column grid of tool tiles + More/Less
         val orderedVisible = tileOrder.filterNot { it in hiddenTiles && it != ToolTileId.CUSTOMISE }
         val showMoreToggle = orderedVisible.size > 9
@@ -297,13 +350,16 @@ fun SidebarToolsTab(
                             val active = tile in state.activeToolTiles ||
                                 (tile == ToolTileId.CHAMPIONSHIP_MODE && state.championshipModeActive) ||
                                 (tile == ToolTileId.MISTOUCH_LOCK && state.mistouchLockEnabled) ||
-                                (tile == ToolTileId.DND && state.blockNotificationsEnabled)
+                                (tile == ToolTileId.DND && state.blockNotificationsEnabled) ||
+                                (tile == ToolTileId.SCREEN_FILTER && state.screenFilterLabel != "Off")
                             val tileAccent = if (tile == ToolTileId.SCREEN_RECORDING && active) {
                                 MikaColors.ModeProGamer
                             } else accent
-                            val labelOverride = if (tile == ToolTileId.SCREEN_RECORDING && active) {
-                                "Stop rec"
-                            } else tile.label
+                            val labelOverride = when {
+                                tile == ToolTileId.SCREEN_RECORDING && active -> "Stop rec"
+                                tile == ToolTileId.SCREEN_FILTER && state.screenFilterLabel != "Off" -> state.screenFilterLabel
+                                else -> tile.label
+                            }
 
                             ToolGridTile(
                                 tile = tile,
@@ -384,8 +440,8 @@ private fun ToolGridTile(
             .clip(LocalThemePalette.current.shape(13))
             .background(bg)
             .border(
-                width = if (active) 1.dp else 0.5.dp,
-                color = if (active) accent.copy(alpha = 0.7f) else LocalThemePalette.current.cardBorder.copy(alpha = 0.55f),
+                width = if (active) 1.dp else 0.8.dp,
+                color = if (active) accent.copy(alpha = 0.78f) else Color.White.copy(alpha = if (reduceEffects) 0.14f else 0.24f),
                 shape = LocalThemePalette.current.shape(13)
             )
             .clickable(onClick = onClick)
@@ -438,7 +494,7 @@ private fun MoreLessTile(
             .tilePressScale(reduceEffects = reduceEffects)
             .clip(LocalThemePalette.current.shape(13))
             .background(Color(0x55242A32))
-            .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(13))
+            .border(0.8.dp, Color.White.copy(alpha = if (reduceEffects) 0.12f else 0.22f), LocalThemePalette.current.shape(13))
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -472,6 +528,7 @@ private fun tileIcon(tile: ToolTileId): ImageVector = when (tile) {
     ToolTileId.SCREENSHOT -> Icons.Rounded.ContentCut
     ToolTileId.SCREEN_RECORDING -> Icons.Rounded.Videocam
     ToolTileId.MISTOUCH_LOCK -> Icons.Rounded.TouchApp
+    ToolTileId.SCREEN_FILTER -> Icons.Rounded.ColorLens
     ToolTileId.DND -> Icons.Rounded.DoNotDisturbOn
     ToolTileId.CHAMPIONSHIP_MODE -> Icons.Rounded.MilitaryTech
     ToolTileId.STATS_PILL -> Icons.Rounded.Speed

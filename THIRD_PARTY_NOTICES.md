@@ -15,6 +15,13 @@ Mika Game Space's own source code is licensed under the [MIT License](LICENSE). 
 | `@pixiv/three-vrm` (`three-vrm.module.js`) | Vendored under `app/src/main/assets/mika/lib/` | **MIT License** | © 2019–2024 pixiv Inc. Full text: `app/src/main/assets/mika/lib/three-vrm.LICENSE` |
 | JUnit 4 (test dependency) | `4.13.2` | Eclipse Public License 1.0 | Test-only dependency |
 
+## Bundled Fonts
+
+| File | Font Family & Author | License | Notes |
+| --- | --- | --- | --- |
+| `app/src/main/res/font/orbitron_var.ttf` | **Orbitron** — © 2018 The Orbitron Project Authors (Matt McInerney, [theleagueof/orbitron](https://github.com/theleagueof/orbitron)) | **SIL Open Font License 1.1** ([OFL](http://scripts.sil.org/OFL)) | Embedded license metadata verified in TTF `name` table; Reserved Font Name: `"Orbitron"` |
+| `app/src/main/res/font/oxanium_var.ttf` | **Oxanium** — © 2019 The Oxanium Project Authors (Severin Meyer, [sevmeyer/oxanium](https://github.com/sevmeyer/oxanium)) | **SIL Open Font License 1.1** ([OFL](http://scripts.sil.org/OFL)) | Embedded license metadata verified in TTF `name` table |
+
 ## 3D Models (`.glb` / VRM)
 
 | File | Embedded Model Title | Author / Source | License | Status in Public Repo |

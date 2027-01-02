@@ -126,7 +126,7 @@ fun SidebarMeTab(
                 .fillMaxWidth()
                 .clip(LocalThemePalette.current.shape(14))
                 .background(LocalThemePalette.current.tileSurface)
-                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.22f), LocalThemePalette.current.shape(14))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -173,7 +173,7 @@ fun SidebarMeTab(
                 .fillMaxWidth()
                 .clip(LocalThemePalette.current.shape(14))
                 .background(LocalThemePalette.current.tileSurface)
-                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.22f), LocalThemePalette.current.shape(14))
                 .clickable(onClick = onMikaClick)
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -196,7 +196,7 @@ fun SidebarMeTab(
                 .fillMaxWidth()
                 .clip(LocalThemePalette.current.shape(14))
                 .background(LocalThemePalette.current.tileSurface)
-                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.22f), LocalThemePalette.current.shape(14))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -232,7 +232,7 @@ fun SidebarMeTab(
                 .fillMaxWidth()
                 .clip(LocalThemePalette.current.shape(14))
                 .background(LocalThemePalette.current.tileSurface)
-                .border(0.5.dp, LocalThemePalette.current.cardBorder.copy(alpha = 0.55f), LocalThemePalette.current.shape(14))
+                .border(0.8.dp, Color.White.copy(alpha = if (state.reduceEffects) 0.12f else 0.22f), LocalThemePalette.current.shape(14))
                 .clickable {
                     val summary = com.mika.gamespace.data.CrashReportStore.buildDeviceSummary(meCtx)
                     val opened = com.mika.gamespace.data.CrashReportStore.openGitHubIssue(
